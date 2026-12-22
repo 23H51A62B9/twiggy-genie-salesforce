@@ -1,0 +1,45 @@
+# Salesforce
+.sf/
+.sfdx/
+.localdevserver/
+*.key
+*.pem
+*.p12
+
+# Environment variables
+.env
+.env.*
+!.env.example
+
+# Next.js and Node.js
+node_modules/
+.next/
+out/
+dist/
+*.tsbuildinfo
+
+# Cloudflare
+.wrangler/
+.dev.vars
+.dev.vars.*
+
+# Vercel
+.vercel/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+.pytest_cache/
+
+# Editors and operating systems
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Logs and credentials
+*.log
+credentials.json
+secrets.json
