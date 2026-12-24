@@ -1,6 +1,6 @@
 # Twiggy Genie integration contract
 
-Target contract for UI and backend development. No deployed endpoint. No paid service, platform credentials or TLS configuration is assumed. The browser should use same-origin HTTPS with JSON POST bodies and no caching. Keep tokens in memory only. Never expose Salesforce transport access to the browser. Render all restaurant and dish strings as plain text.
+Historical baseline contract. See ../ARCHITECTURE.md for the current cookie and evaluation response contracts. No deployed endpoint. No paid service, platform credentials or TLS configuration is assumed. The browser should use same-origin HTTPS with JSON POST bodies and no caching. Keep tokens in memory only. Never expose Salesforce transport access to the browser. Render all restaurant and dish strings as plain text.
 
 ## Selected Salesforce backend
 

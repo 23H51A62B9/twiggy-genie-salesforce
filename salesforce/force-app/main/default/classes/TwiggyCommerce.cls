@@ -106,7 +106,26 @@ public with sharing class TwiggyCommerce {
         Boolean editing = action == 'add_to_cart';
         Boolean reducing = false;
         Boolean setting = editing && 'limit'.equals(args.get('mode'));
-        if (setting) {
+        if (editing && 'clear'.equals(args.get('mode'))) {
+            checkKeys(args,new Set<String>{'mode','version'});
+            if (!(args.get('version') instanceof Integer) || cart.version != (Integer)args.get('version'))
+                throw new RejectedException('CART_CHANGED');
+            cart.quantities.clear();
+            cart.restaurantId=null;
+            cart.version++;
+            reducing=true;
+        } else if (editing && 'reorder'.equals(args.get('mode'))) {
+            checkKeys(args,new Set<String>{'mode','orderId','budget_approval_id'});
+            if (!cart.quantities.isEmpty()) throw new RejectedException('CART_CHANGED');
+            Map<String,Object> prior=(Map<String,Object>)existingOrder(account.Id,
+                required(args,'orderId','[a-zA-Z0-9]{18}'),false);
+            if (!'DELIVERED'.equals(prior.get('status'))) throw new RejectedException('ORDER_UNAVAILABLE');
+            Quote oldQuote=(Quote)prior.get('cart');
+            for (CartLine line : oldQuote.items) {
+                addItem(cart,new Map<String,Object>{'restaurantId'=>oldQuote.restaurantId,
+                    'dishId'=>line.dishId,'quantity'=>line.quantity});
+            }
+        } else if (setting) {
             checkKeys(args,new Set<String>{'mode','amount','exclusive'});
             if (!(args.get('amount') instanceof Integer) || (Integer)args.get('amount') < 0 ||
                 !(args.get('exclusive') instanceof Boolean)) throw new RejectedException('INVALID_INPUT');
@@ -262,7 +281,14 @@ public with sharing class TwiggyCommerce {
 
     // Bind approval to the account, exact cart version, recalculated prices and ETA.
     private static String fingerprint(Twiggy_Account__c account, Quote quote) {
-        return hashValue(String.valueOf(account.Id) + ':' + JSON.serialize(quote));
+        List<String> lines=new List<String>();
+        for (CartLine line : quote.items) {
+            lines.add(JSON.serialize(new List<Object>{line.dishId,line.name,line.quantity,line.unitPrice,line.subtotal}));
+        }
+        lines.sort();
+        return hashValue(JSON.serialize(new List<Object>{account.Id,account.Address__c,account.Profile__c,
+            quote.restaurantId,quote.version,lines,quote.total,quote.etaMinutes,quote.defaultBudget,
+            quote.spendingLimit,quote.exclusive}));
     }
     private static Object preview(Twiggy_Account__c account, Quote quote) {
         Approval approval = new Approval();
@@ -321,6 +347,25 @@ public with sharing class TwiggyCommerce {
         if (atTime < start.addMinutes(duration - 5)) return 'PREPARING';
         if (atTime < start.addMinutes(duration)) return 'OUT_FOR_DELIVERY';
         return 'DELIVERED';
+    }
+
+    public static void invalidateBudget(Twiggy_Account__c owner) {
+        if (owner.Cart__c == null) return;
+        CartState cart = (CartState)JSON.deserializeStrict(owner.Cart__c,CartState.class);
+        cart.approvedHash = null;
+        cart.version++;
+        owner.Cart__c = JSON.serialize(cart);
+    }
+
+    public static Object history(Id accountId) {
+        List<Object> orders = new List<Object>();
+        for (Twiggy_Order__c row : [SELECT Id, Status__c, Snapshot__c, CreatedDate FROM Twiggy_Order__c
+                WHERE Account__c = :accountId WITH USER_MODE ORDER BY CreatedDate DESC, Id DESC LIMIT 10]) {
+            Quote q = (Quote)JSON.deserializeStrict(row.Snapshot__c,Quote.class);
+            orders.add(new Map<String,Object>{'orderId'=>row.Id,'status'=>simulatedStatus(row,q.etaMinutes,nowUtc()),
+                'cart'=>q,'createdAt'=>row.CreatedDate});
+        }
+        return new Map<String,Object>{'orders'=>orders};
     }
 
     private static Object existingOrder(Id accountId, String orderId, Boolean cancelRequested) {

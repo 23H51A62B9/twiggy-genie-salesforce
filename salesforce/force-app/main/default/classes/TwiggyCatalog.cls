@@ -15,6 +15,7 @@ public with sharing class TwiggyCatalog {
         public Integer price_band;
         // Derived only from dishes that survived this search.
         public Integer fastestEtaMinutes;
+        public List<Dish> matchingDishes;
     }
     public class Dish {
         public String id, restaurant_id, name, veg_type;
@@ -198,6 +199,11 @@ public with sharing class TwiggyCatalog {
         return f.maxEtaMinutes == null || (d.etaMinutes != null && d.etaMinutes <= f.maxEtaMinutes);
     }
 
+    private static String normalized(String value) {
+        return value.toLowerCase().replaceAll('[^a-z0-9]+',' ').trim().replace('biriyani','biryani')
+            .replace('groundnut','peanut').replace('panir','paneer').replace('chikki','chiki');
+    }
+
     public List<Restaurant> searchRestaurants(String queryText) {
         return searchRestaurants(queryText, new Filters());
     }
@@ -207,17 +213,20 @@ public with sharing class TwiggyCatalog {
         if (queryText != null && queryText.length() > 80) {
             throw new InvalidInputException('Query exceeds 80 characters');
         }
-        String term = String.isBlank(queryText) ? '' : queryText.trim().toLowerCase();
+        String term = String.isBlank(queryText) ? '' : normalized(queryText);
         List<Restaurant> results = new List<Restaurant>();
+        if (term == '' && String.isNotBlank(queryText)) return results;
         for (Restaurant r : openRestaurants.values()) {
             if (!matchesRestaurant(r, f)) continue;
-            Boolean restaurantMatch = term == '' || r.name.toLowerCase().contains(term)
-                || r.cuisine.toLowerCase().contains(term);
+            Boolean restaurantMatch = term == '' || normalized(r.name).contains(term)
+                || normalized(r.cuisine).contains(term);
+            r.matchingDishes = new List<Dish>();
             Boolean found = false;
             Integer fastest = null;
             for (Dish d : menus.get(r.id)) {
-                if (!restaurantMatch && !d.name.toLowerCase().contains(term)) continue;
+                if (!restaurantMatch && !normalized(d.name).contains(term)) continue;
                 if (!matchesDish(d, f)) continue;
+                r.matchingDishes.add(d);
                 found = true;
                 if (d.etaMinutes != null && (fastest == null || d.etaMinutes < fastest)) {
                     fastest = d.etaMinutes;

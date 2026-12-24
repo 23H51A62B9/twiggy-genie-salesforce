@@ -5,18 +5,17 @@ import {assets} from './server.mjs'
 import {binding,config} from '../mcp/salesforce.mjs'
 import {createTwiggyHandler} from '../mcp/streamable.mts'
 import {genie,planner} from '../mcp/genie.mjs'
-const origin='https://127.0.0.1:4443'
-const env=config()
-const handler=createTwiggyHandler(origin,binding(env).salesforce)
-const plan=planner(env)
+import {pathToFileURL} from 'node:url'
+export function application(origin,salesforce,plan){
+const handler=createTwiggyHandler(origin,salesforce)
 const chat=genie(handler,origin,plan)
-const tls={key:readFileSync('.local-twiggy.key'),cert:readFileSync('.local-twiggy.pem')}
-const server=createServer(tls,async(req,res)=>{
+return async(req,res)=>{
   res.setHeader('cache-control','no-store')
   res.setHeader('x-content-type-options','nosniff')
   try{
+    if(req.url.includes('\\') || /(?:^|\/)\.{1,2}(?:\/|$)|%|\?|#/.test(req.url)){res.writeHead(400);return res.end()}
     if(req.headers.host!==new URL(origin).host || (req.headers.origin && req.headers.origin!==origin) ||
-      req.headers['sec-fetch-site']==='cross-site' || !req.url.startsWith('/') || req.url.startsWith('//')){
+      (req.method!=='GET' && req.headers['sec-fetch-site']==='cross-site') || !req.url.startsWith('/') || req.url.startsWith('//')){
       res.writeHead(403);return res.end()
     }
     if(req.method==='GET' && !req.url.startsWith('/api/') && req.url!=='/mcp') return await assets(req,res,true)
@@ -24,6 +23,13 @@ const server=createServer(tls,async(req,res)=>{
     const headers=new Headers()
     for(const key of ['authorization','origin','content-type','accept','mcp-protocol-version'])
       if(req.headers[key]) headers.set(key,req.headers[key])
+    const browser=req.headers['x-twiggy-browser']==='1' && req.url.startsWith('/api/') && req.url!=='/api/eval/token'
+    if(browser){
+      if(req.headers.origin!==origin || headers.has('authorization')){res.writeHead(403);return res.end()}
+      const token=/(?:^|; *)__Host-twiggy=([a-f0-9]{64})(?:;|$)/.exec(req.headers.cookie??'')?.[1]
+      if(token) headers.set('authorization','Bearer '+token)
+    }
+    const cookie=(value,age)=>res.setHeader('set-cookie','__Host-twiggy='+value+'; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age='+age)
     const request=new Request(origin+req.url,{method:'POST',headers,body:Readable.toWeb(req),duplex:'half'})
     if(req.url==='/api/genie'){
       const auth=headers.get('authorization')
@@ -40,15 +46,29 @@ const server=createServer(tls,async(req,res)=>{
       res.setHeader('content-type','application/x-ndjson')
       const emit=data=>res.write(JSON.stringify(data)+'\n')
       try{emit({reply:await chat(auth,text,emit)})}
-      catch{emit({error:'Unable to confirm the result. Check your cart or orders before retrying.'})}
+      catch(e){if(e.message==='MCP_HTTP_401')emit({error:'SESSION_EXPIRED'})
+        else emit({error:'Unable to confirm the result. Check your cart or orders before retrying.'})}
       return res.end()
     }
     const response=await handler(request)
+    if(browser && (response.status===401 || (req.url==='/api/logout' && response.ok)))cookie('',0)
+    if(response.ok && (req.url==='/api/eval/token' || (browser && ['/api/login','/api/signup'].includes(req.url)))){
+      const {token,expiresAt}=await response.json()
+      if(browser)cookie(token,Math.max(0,Math.floor((Date.parse(expiresAt)-Date.now())/1000)))
+      res.setHeader('content-type','application/json')
+      return res.end(JSON.stringify(browser?{expiresAt}:{token}))
+    }
     res.writeHead(response.status,Object.fromEntries(response.headers))
     res.end(Buffer.from(await response.arrayBuffer()))
   }catch{
     if(!res.headersSent) res.writeHead(400)
     res.end()
   }
-})
-server.listen(4443,'127.0.0.1',()=>console.log(origin,plan?'Model enabled':'Command chat only'))
+}}
+if(process.argv[1] && import.meta.url===pathToFileURL(process.argv[1]).href){
+  const origin='https://127.0.0.1:4443'
+  const env=config(),plan=planner(env)
+  const tls={key:readFileSync('.local-twiggy.key'),cert:readFileSync('.local-twiggy.pem')}
+  createServer(tls,application(origin,binding(env).salesforce,plan))
+    .listen(4443,'127.0.0.1',()=>console.log(origin,plan?'Model enabled':'Catalogue chat'))
+}

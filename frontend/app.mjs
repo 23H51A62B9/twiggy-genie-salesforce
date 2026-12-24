@@ -9,7 +9,7 @@ function action(label,run){
   b.onclick=run
   return b
 }
-let live=false
+let live=false,registering=false,activeFilters={}
 const cities=['Bengaluru','Mumbai','Delhi','Hyderabad','Chennai','Pune']
 for(const city of cities){
   $('#city').add(new Option(city))
@@ -36,8 +36,17 @@ const checked=id=>$(id).checked
 function controls(){
   for(const b of all('.remote')) b.disabled=!live || busy
   $('#chat button').disabled=!live || !client.genieAvailable || busy
-  $('#preferences button').disabled=$('#login button').disabled=!client.connected || busy || live
-  $('#login').hidden=!client.connected || live
+  $('#preferences .primary').disabled=$('#preferences button').disabled=!client.connected || busy
+  $('#login .primary').disabled=$('#login button').disabled=!client.connected || busy || live
+  $('#logout').hidden=!live
+  $('#signin').setAttribute('aria-pressed',String(!registering))
+  $('#register').setAttribute('aria-pressed',String(registering))
+  $('#restart').hidden=!live
+  $('#tabs').hidden=!client.connected || live
+  $('#preferences').hidden=client.connected && !live && !registering
+  $('#addressLabel').hidden=!client.connected
+  put($('#preferences .primary'),live?'Save preferences':'Create account')
+  $('#login').hidden=!client.connected || live || registering
   $('#registration').hidden=$('#registration').disabled=!client.connected || live
   $('#quote').disabled=!live || busy || !cart?.items.length
   $('#change').disabled=!live || busy || !preview
@@ -56,13 +65,15 @@ function page(name){
 }
 for(const b of all('[data-page]')) b.onclick=()=>{
   page(b.dataset.page)
+  if(live && !busy && b.dataset.page==='Orders') loadOrders()
+  if(live && !busy && b.dataset.page==='Discover') search()
   if(live && !busy && b.dataset.page==='Cart'){
     showCart(null)
     request('view_cart',{},showCart)
   }
 }
 async function request(op,input,done,onEvent){
-  if((!live && !['signup','login'].includes(op)) || !client.connected || busy) return
+  if((!live && !['signup','login','profile'].includes(op)) || !client.connected || busy) return
   busy=true
   controls()
   message('Working…')
@@ -85,10 +96,16 @@ async function request(op,input,done,onEvent){
     }
     message('')
     done(result)
-  } catch {
+  } catch (error) {
+    if(error.expired){
+      if(live) location.reload()
+      else message('Sign in to continue.')
+      return
+    }
+    if(error.safe)return message(error.message)
     message(['checkout','cancel_order','add_to_cart'].includes(op)?
       'Result unknown. Check your cart or order status before trying again.':
-      'Request unavailable. Check your details and try again.')
+      'Service temporarily unavailable. Please try again.')
   } finally {
     busy=false
     controls()
@@ -119,14 +136,22 @@ function menu(r){
     }
     $('dialog').showModal()
   }
-  if(live) request('get_menu',{restaurantId:r.id},result=>display(result.dishes))
+  if(live) request('get_menu',{restaurantId:r.id,filters:activeFilters},result=>display(result.dishes))
   else display(r.dishes)
 }
 function draw(items){
   const grid=$('#grid')
   grid.replaceChildren()
   put($('#results'),items.length+' found')
-  if(!items.length) grid.append(node('p','No matches. Try another dish or clear your filters.'))
+  if(!items.length) grid.append(node('p','No matches. Try another dish or clear your filters.'),action('Reset search',()=>{
+    $('#search input').value=''
+    for(const el of all('#refine input,#refine select')){
+      if(el.type==='checkbox')el.checked=false
+      else if(el.tagName==='SELECT')el.selectedIndex=0
+      else el.value=''
+    }
+    $('#filters button').click()
+  }))
   for(const r of items){
     const card=action('',()=>{if(!busy) menu(r)})
     card.className='card'
@@ -137,12 +162,31 @@ function draw(items){
     info.append(node('strong',r.name),node('small',r.cuisine+' · '+'₹'.repeat(r.price_band)),
       node('small','★ '+r.rating+'   ·   '+(r.is_open?'View menu →':'Closed')))
     card.append(art,info)
-    grid.append(card)
+    if(!live){grid.append(card);continue}
+    const group=document.createElement('div')
+    group.append(card)
+    if(live)for(const d of r.matchingDishes??[]) group.append(dishCard(d,r))
+    grid.append(group)
   }
 }
 function search(){
   const query=$('#search input').value
-  if(live) return request('search_restaurants',{query,...(cuisine&&{filters:{cuisine}})},result=>draw(result.restaurants))
+  if(live){
+    const filters=cuisine?{cuisine}:{}
+    for(const k of ['minPrice','maxPrice','minRestaurantRating','maxSpice','maxEtaMinutes','diet']){
+      const el=$('#'+k)
+      if(!el.reportValidity()) return
+      if(el.value) filters[k]=k==='diet'?el.value:Number(el.value)
+    }
+    filters.excludeAllergens=Array.from(all('#exclude input:checked'),e=>e.value)
+    return request('search_restaurants',{query:query.trim(),filters},result=>{
+      activeFilters=filters
+      const rank=d=>({Price:d.price,Fastest:d.etaMinutes??Infinity,Rating:-d.rating}[$('#sort').value]??-d.rating)
+      for(const r of result.restaurants)r.matchingDishes?.sort((a,b)=>rank(a)-rank(b))
+      const score=r=>r.matchingDishes?.length?rank(r.matchingDishes[0]):-r.rating
+      draw(result.restaurants.sort((a,b)=>score(a)-score(b)))
+    })
+  }
   draw(matches(rows,$('#city').value,query,cuisine))
 }
 for(const type of ['','South Indian','North Indian','Chinese','Street Food','Desserts','Healthy','Biryani','Seafood']){
@@ -164,16 +208,22 @@ async function start(){
     put($('#availability'),client.genieAvailable?'Review your cart before confirming.':'Draft only. Genie is unavailable.')
     $('dialog').close()
     $('#menu').replaceChildren()
-    $('#filters').hidden=$('#city').parentElement.hidden=$('#warning').hidden=true
+    $('#refine').hidden=false
+    $('#city').parentElement.hidden=$('#warning').hidden=true
     $('#grid').replaceChildren()
     return request('profile',{},p=>{
       const fields=$('#preferences').elements
       put($('#draft'),p.address?'Delivery to '+p.address:'No delivery address')
+      fields.address.value=p.address??''
+      fields.lat.value=p.lat??''
+      fields.lng.value=p.lng??''
+      put($('#connection'),p.city+' · Signed in')
       fields.city.value=p.city
       fields.diet.value=p.diet
       fields.budget.value=p.budget??''
       for(const box of all('#allergies input')) box.checked=p.allergens.length?p.allergens.includes(box.value):box.value==='none'
       put($('#results'),'Search to browse '+p.city)
+      setTimeout(()=>request('view_cart',{},showCart),0)
     })
   }
   try{
@@ -194,7 +244,11 @@ if(client.connected) put($('#draft'),'Enter a delivery address and your preferen
 function signedIn(){
   live=true
   rows=[]
-  for(const input of all('#preferences input,#preferences select')) input.disabled=true
+  page('Genie')
+  $('#turns').replaceChildren()
+  cuisine=''
+  for(const chip of all('#filters button'))chip.setAttribute('aria-pressed',String(chip.textContent==='All cuisines'))
+  activeFilters={}
   setTimeout(start,0)
 }
 $('#login').onsubmit=e=>{
@@ -210,7 +264,8 @@ $('#preferences').onsubmit=e=>{
   const lat=data.get('lat'),lng=data.get('lng')
   if(Boolean(lat)!==Boolean(lng)) return message('Enter both coordinates or leave both blank.')
   e.target.elements.password.value=''
-  request('signup',{email:data.get('email'),password:data.get('password'),address:data.get('address'),...(lat?{lat:Number(lat),lng:Number(lng)}:{}),city:data.get('city'),diet:data.get('diet'),allergens:choices.includes('none')?[]:choices,
+  if(!data.get('address')?.trim()) return message('Enter your delivery address.')
+  request(live?'profile/update':'signup',{...(!live&&{email:data.get('email'),password:data.get('password')}),address:data.get('address').trim(),...(lat?{lat:Number(lat),lng:Number(lng)}:{}),city:data.get('city'),diet:data.get('diet'),allergens:choices.includes('none')?[]:choices,
     ...(data.get('budget')?{budget:Number(data.get('budget'))}:{})},signedIn)
 }
 $('#chat').onsubmit=e=>{
@@ -226,15 +281,20 @@ $('#chat').onsubmit=e=>{
   const prompt=node('p','You · '+text)
   prompt.className='request'
   $('#turns').append(prompt)
+  for(const old of all('#turns article button'))old.disabled=true
   const progress=node('small','Checking your cart...')
   $('#turns').append(progress)
   request('genie',{thread,text},reply=>{
     thread=reply.thread
     const steps=toolNames(reply.executedTools)
-    $('#turns').append(node('small',steps.length?'Tool steps · '+steps.join(' → '):'Tool steps unavailable'),
+    const activity=document.createElement('details')
+    activity.append(node('summary','Activity · '+steps.length+' steps'),node('small',steps.join(' → ')))
+    $('#turns').append(activity,
       node('p','Genie · '+reply.text))
+    for(const d of reply.choices??[]) $('#turns').append(dishCard(d,d.restaurant))
+    $('#turns').scrollTop=$('#turns').scrollHeight
     if(box.value.trim()===text) box.value=''
-    box.focus()
+    if(!reply.preview)box.focus()
     // Only structured adapter results can populate checkout.
     if(reply.cart) showCart(reply.cart)
     if(reply.preview && reply.cart) review(reply.preview)
@@ -266,11 +326,13 @@ function showCart(data){
       message('Cart total '+money(data.total)+' exceeds your profile budget of '+money(data.defaultBudget)+'.')
   }
   overview(data)
-  put($('#count'),data?.items.length??'')
+  put($('#count'),data?.items.reduce((n,i)=>n+i.quantity,0)||'')
   if(!data) put($('#basket'),'Open Cart to refresh.')
   else if(!data.items.length) put($('#basket'),'Your cart is empty.')
   else {
     lines($('#basket'),data)
+    if(data.defaultBudget!=null)$('#basket').append(node('p','Budget remaining '+money(data.defaultBudget-data.total)))
+    $('#basket').append(action('Clear cart',()=>request('add_to_cart',{mode:'clear',version:data.version},showCart)))
     for(const line of data.items){
       const change=quantity=>{
         if(busy || cart!==data) return
@@ -278,6 +340,11 @@ function showCart(data){
         request('add_to_cart',{restaurantId:data.restaurantId,dishId:line.dishId,quantity,mode:'set'},showCart)
       }
       const row=node('p',line.name+' ')
+      row.append(action('Find a replacement',()=>{
+        page('Genie')
+        $('textarea').value='Replace '+line.name+' with something cheaper'
+        $('textarea').focus()
+      }))
       row.append(action('Decrease',()=>change(line.quantity-1)),action('Remove',()=>change(0)))
       if(line.quantity<99) row.append(action('Increase',()=>change(line.quantity+1)))
       $('#basket').append(row)
@@ -286,20 +353,25 @@ function showCart(data){
 }
 function resetPreview(){
   clearInterval(timer)
+  $('#review').hidden=true
   preview=null
   second=false
   put($('#place'),'Yes, place order')
   put($('#approval'),'Orders above ₹2,000 require a second approval.')
   put($('#summary'),'No verified preview yet.')
   put($('#expiry'),'—')
+  put($('#remaining'),'')
   controls()
 }
 function review(p,reconfirm=false){
   if(!ready(p,cart?.version)) return message('Preview denied or expired. Refresh your cart.')
+  $('#review').hidden=false
+  if(p.cart.defaultBudget!=null&&p.cart.total>p.cart.defaultBudget)message('Above your default budget. This preview still needs your order confirmation.')
   preview=p
   second=reconfirm
   overview(p.cart)
   lines($('#summary'),p.cart)
+  $('#summary').append(node('p',$('#draft').textContent))
   $('#summary').append(node('p','ETA '+(p.cart.etaMinutes==null?'unknown':p.cart.etaMinutes+' min')))
   put($('#place'),second?'Approve again and place order':p.requires_high_value_confirmation?'Confirm order':'Yes, place order')
   put($('#approval'),second?'Please approve '+money(p.cart.total)+' again to place this order.':p.requires_high_value_confirmation?'A second approval will be required.':'Confirm only if these details are correct.')
@@ -308,14 +380,16 @@ function review(p,reconfirm=false){
     if(left==='Expired'){
       resetPreview()
       message('Preview expired. Request a new preview.')
-    } else put($('#expiry'),left)
+    } else {put($('#expiry'),left);put($('#remaining'),left)}
   }
   timer=setInterval(tick,1000)
   tick()
   $('#review h2').focus()
+  $('#review').scrollIntoView({block:'center'})
 }
 $('#change').onclick=()=>{
   resetPreview()
+  request('genie',{text:'cancel preview'},reply=>showCart(reply.cart))
   $('textarea').focus()
 }
 $('#quote').onclick=()=>{
@@ -368,8 +442,68 @@ $('#cancel').onclick=()=>{
   if($('#cancel').disabled) return
   const id=order.orderId
   showOrder(null)
-  request('cancel_order',{orderId:id},showOrder)
+  request('cancel_order',{orderId:id},result=>{
+    showOrder(result)
+    setTimeout(loadOrders,0)
+  })
+}
+function dishCard(d,r){
+  const row=node('article','')
+  row.append(node('strong',d.name+' · '+money(d.price)),
+    node('p',r.name+' · '+r.cuisine+' · ★ '+d.rating+' · '+d.veg_type+(d.jain_friendly?' · Jain':'')+' · Spice '+d.spice_level+'/5'+(d.etaMinutes!=null?' · ~'+d.etaMinutes+' min':'')),
+    node('small','Listed allergens: '+(d.allergens?.join(', ')||'none listed')),
+    action('Add '+d.name,()=>request('add_to_cart',{dishId:d.id,restaurantId:r.id,quantity:1},showCart)))
+  return row
+}
+function loadOrders(){
+  request('history',{},({orders})=>{
+    const list=$('#history')
+    list.replaceChildren()
+    if(!orders.length)put(list,'No recent orders.')
+    for(const o of orders)list.append(action(o.status+' · '+money(o.cart.total)+' · '+new Date(o.createdAt).toLocaleDateString(),()=>showOrder(o)))
+    const recent=orders.find(o=>o.status==='DELIVERED')
+    if(recent) list.append(action('Reorder last delivered meal',()=>request('add_to_cart',{mode:'reorder',orderId:recent.orderId},result=>{showCart(result);page('Cart')})))
+    showOrder(orders[0])
+  })
 }
 page(client.connected?'Profile':'Genie')
 resetPreview()
-start()
+if(client.connected){
+  $('#restart').onclick=()=>request('genie',{text:'new conversation'},reply=>{
+    $('#turns').replaceChildren()
+    $('#welcome img').hidden=$('#welcome p').hidden=false
+    put($('#Genie h1'),'What are you craving?')
+    $('#ideas').hidden=false
+    showCart(reply.cart)
+  })
+  $('#signin').onclick=()=>{registering=false;controls()}
+  $('#register').onclick=()=>{registering=true;controls()}
+  $('#logout').onclick=()=>request('logout',{},()=>location.reload())
+  $('#locate').onclick=()=>{
+    if(!navigator.geolocation)return message('Location is unavailable on this device.')
+    navigator.geolocation.getCurrentPosition(({coords})=>{
+      $('#preferences').elements.lat.value=coords.latitude
+      $('#preferences').elements.lng.value=coords.longitude
+      message('Location added. Save to use it for delivery estimates.')
+    },()=>message('Location unavailable. You can still order without an ETA.'))
+  }
+  for(const field of all('input[type=password]')){
+    const toggle=action('Show password',()=>{
+      field.type=field.type==='password'?'text':'password'
+      put(toggle,field.type==='password'?'Show password':'Hide password')
+    })
+    field.parentElement.after(toggle,node('small',' 12–128 characters'))
+  }
+  for(const box of all('#allergies input')){
+    if(box.value!=='none')$('#exclude').append(box.parentElement.cloneNode(true))
+    box.onchange=()=>{if(box.checked)for(const other of all('#allergies input'))if(other!==box&&(box.value==='none'||other.value==='none'))other.checked=false}
+  }
+  $('textarea').onkeydown=e=>{
+    if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();$('#chat').requestSubmit()}
+  }
+  request('profile',{},signedIn)
+  setInterval(()=>{
+    if(live&&!busy&&!document.hidden&&!$('#Orders').hidden&&order&&!['DELIVERED','CANCELLED'].includes(order.status)&&!checked('#cancelCheck'))
+      request('track_order',{orderId:order.orderId},showOrder)
+  },30000)
+}else start()

@@ -270,4 +270,29 @@ private class TwiggyCatalogTest {
             Assert.fail('Expected unsupported allergen');
         } catch (TwiggyCatalog.InvalidInputException expected) {}
     }
+    private static void checkCity(String city, List<String> closed, List<String> injected) {
+        TwiggyCatalog service=new TwiggyCatalog(city,'nonveg',new List<String>());
+        for (String key : closed) {
+            try {
+                service.getMenu(key);
+                Assert.fail('Closed venue returned a menu');
+            } catch (TwiggyCatalog.UnavailableException expected) {}
+        }
+        for (String key : injected) {
+            List<TwiggyCatalog.Dish> dishes=service.getMenu(key);
+            Assert.isFalse(dishes.isEmpty());
+            for (TwiggyCatalog.Dish d : dishes) Assert.areEqual(key,d.restaurant_id);
+        }
+        Assert.isFalse(JSON.serialize(service.searchRestaurants(null)).contains('"description"'));
+    }
+    @IsTest static void closedAndUntrustedSouth() {
+        checkCity('Bengaluru',new List<String>{'R013','R091'},new List<String>{'R007'});
+        checkCity('Chennai',new List<String>{'R078'},new List<String>{'R096'});
+        checkCity('Hyderabad',new List<String>{'R052'},new List<String>{'R058','R118'});
+    }
+    @IsTest static void closedAndUntrustedWestNorth() {
+        checkCity('Pune',new List<String>{'R065'},new List<String>{'R023','R041','R077'});
+        checkCity('Delhi',new List<String>{'R039','R117'},new List<String>{'R111'});
+        checkCity('Mumbai',new List<String>{'R026','R104'},new List<String>());
+    }
 }

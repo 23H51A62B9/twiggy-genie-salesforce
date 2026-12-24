@@ -13,9 +13,10 @@ export const client = {
   }
 }
 export function matches(rows,city,query,cuisine){
-  const term=query.trim().toLowerCase()
+  const normalize=s=>s.toLowerCase().replace(/[^a-z0-9]+/g,' ').trim().replaceAll('biriyani','biryani').replaceAll('groundnut','peanut').replaceAll('chikki','chiki')
+  const term=normalize(query)
   return rows.filter(r=>r.city===city && (!cuisine || r.cuisine===cuisine) &&
-    [r.name,r.cuisine,...r.dishes.map(d=>d.name)].some(s=>s.toLowerCase().includes(term)))
+    [r.name,r.cuisine,...r.dishes.map(d=>d.name)].some(s=>normalize(s).includes(term)))
 }
 export function put(element,value){
   element.textContent=String(value)
@@ -72,16 +73,31 @@ export async function approve(api,p,version,second){
 // Opt in only on a same-origin HTTPS gateway. The catalogue demo stays offline.
 export function createSession(send=fetch){
   if(send===fetch && globalThis.location?.protocol!=='https:') throw Error('HTTPS required')
+  const browser=send===fetch
   let token
   return {...client,connected:true,genieAvailable:true,async call(operation,input,onEvent){
     const issue=['signup','login','eval/token'].includes(operation)
-    if(!issue && (!token || (operation!=='profile' && operation!=='genie' && !tools.has(operation)))) throw Error('Unauthorized')
+    if(!issue && ((!browser&&!token) || (!['profile','profile/update','logout','history'].includes(operation) && operation!=='genie' && !tools.has(operation)))) throw Error('Unauthorized')
     const path=tools.has(operation)?'tools/'+operation:operation
-    const response=await send('/api/'+path,{method:'POST',redirect:'error',cache:'no-store',credentials:'omit',
-      headers:{'content-type':'application/json',...(!issue&&{authorization:'Bearer '+token})},
+    const response=await send('/api/'+path,{method:'POST',redirect:'error',cache:'no-store',credentials:browser?'same-origin':'omit',
+      headers:{'content-type':'application/json',...(browser?{'x-twiggy-browser':'1'}:!issue&&{authorization:'Bearer '+token})},
       body:JSON.stringify(input)})
     if(response.status===401) token=undefined
-    if(!response.ok) throw Error('Request failed')
+    if(!response.ok){
+      const code=(await response.json().catch(()=>({})))?.error
+      const expired=response.status===401&&!issue
+      const messages={UNAVAILABLE:'That dish or restaurant is unavailable for your profile.',
+        DISH_UNAVAILABLE:'That dish is unavailable. Check your diet and listed allergens.',
+        MIXED_RESTAURANTS:'Choose food from one restaurant or clear your cart first.',
+        CANNOT_CANCEL:'This order can no longer be cancelled.',CART_CHANGED:'Your cart changed. Preview again.',
+        INVALID_INPUT:'Check the required fields and try again.'}
+      const detail=expired?'Your session expired. Sign in again.':
+        response.status>=500?'Service temporarily unavailable. Try again shortly.':
+        operation==='login'?'Check your email and password.':
+        operation==='signup'?'Could not create this account. Check your details or try signing in.':
+        Object.hasOwn(messages,code)?messages[code]:'Could not complete this request. Refresh your cart and try again.'
+      throw Object.assign(Error(detail),{safe:true,expired})
+    }
     if(operation==='genie'){
       let buffer='',reply
       for await(const chunk of response.body.pipeThrough(new TextDecoderStream())){
@@ -90,6 +106,7 @@ export function createSession(send=fetch){
         buffer=lines.pop()
         for(const line of lines){
           const event=JSON.parse(line)
+          if(event.error==='SESSION_EXPIRED') throw Object.assign(Error('Sign in again.'),{expired:true})
           if(event.error) throw Error('Chat failed')
           if(event.reply) reply=event.reply
           else onEvent?.(event)
@@ -99,7 +116,7 @@ export function createSession(send=fetch){
       return reply
     }
     const data=await response.json()
-    if(!issue) return data
+    if(!issue || browser) return data
     if(typeof data.token!=='string' || !/^[a-f0-9]{64}$/.test(data.token) ||
        !(Date.parse(data.expiresAt)>Date.now())) throw Error('Invalid session')
     token=data.token

@@ -301,4 +301,48 @@ private class TwiggyCommerceTest {
             Assert.areEqual('PLACED',callTool(a,'place_order',placementBody(preview)).get('status'));
         }
     }
+    @IsTest static void bengaluruBoundariesAndAddress() {
+        System.runAs(TwiggyApiTest.gatewayUser()) {
+            for (Integer n : new List<Integer>{2000,2001}) {
+                Twiggy_Account__c a = account();
+                a.Profile__c='{"city":"Bengaluru","diet":"veg","allergens":[]}';
+                a.Address__c='Synthetic address';
+                List<Integer> quantities=n==2000?new List<Integer>{2,3,2}:new List<Integer>{5,1};
+                List<String> dishes=new List<String>{'D0001','D0004','D0009'};
+                Map<String,Object> cart;
+                for (Integer i=0;i<quantities.size();i++) {
+                    cart=callTool(a,'add_to_cart',JSON.serialize(new Map<String,Object>{
+                        'restaurantId'=>'R001','dishId'=>dishes[i],'quantity'=>quantities[i]}));
+                }
+                Assert.areEqual(n,cart.get('total'));
+                Map<String,Object> preview=callTool(a,'preview_order','{}');
+                Assert.areEqual(n>2000,preview.get('requires_high_value_confirmation'));
+                if(n>2000) denied(a,'place_order',placementBody(preview));
+                a.Address__c='Changed address';
+                denied(a,'place_order',placementBody(preview));
+            }
+        }
+    }
+    @IsTest static void isolatedHistoryClearAndReorder() {
+        System.runAs(TwiggyApiTest.gatewayUser()) {
+            Twiggy_Account__c a=account(), b=account();
+            Map<String,Object> cart=callTool(a,'add_to_cart',addBody(1));
+            denied(a,'add_to_cart','{"mode":"clear","version":0}');
+            Map<String,Object> preview=callTool(a,'preview_order','{}');
+            Map<String,Object> placed=callTool(a,'place_order',placementBody(preview));
+            String args=JSON.serialize(new Map<String,Object>{'mode'=>'reorder','orderId'=>placed.get('orderId')});
+            denied(a,'add_to_cart',args);
+            TwiggyCommerce.clockOverride=System.now().addHours(1);
+            denied(b,'add_to_cart',args);
+            Assert.isFalse(JSON.serialize(TwiggyCommerce.history(b.Id)).contains((String)placed.get('orderId')));
+            Assert.isTrue(JSON.serialize(TwiggyCommerce.history(a.Id)).contains('DELIVERED'));
+            cart=callTool(a,'add_to_cart',args);
+            Assert.areEqual(100,cart.get('total'));
+            denied(a,'add_to_cart',args);
+            String clear=JSON.serialize(new Map<String,Object>{'mode'=>'clear','version'=>cart.get('version')});
+            Assert.areEqual(0,callTool(a,'add_to_cart',clear).get('total'));
+            denied(a,'add_to_cart',clear);
+            Assert.areEqual(1,[SELECT COUNT() FROM Twiggy_Order__c]);
+        }
+    }
 }

@@ -4,6 +4,7 @@ import {parseEnv} from 'node:util'
 export const instance='https://orgfarm-d41468ac96-dev-ed.develop.my.salesforce.com'
 export const rest=instance+'/services/apexrest/twiggy/v1/'
 export function config(){
+  if(process.env.TWIGGY_PUBLIC_ORIGIN)return process.env
   return {...parseEnv(readFileSync(new URL('../.env',import.meta.url),'utf8')),...process.env}
 }
 

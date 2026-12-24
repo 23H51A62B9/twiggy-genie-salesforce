@@ -84,3 +84,36 @@ button{transition:background-color .14s ease,color .14s ease}
 }
 
 #turns p{white-space:pre-line;overflow-wrap:anywhere}
+
+#Profile{max-width:570px}
+#Profile .panel,#tabs,#refine,#history{margin:14px 0}
+#Profile label{margin:6px 0}
+#Profile fieldset{padding:8px 0;border:0}
+#Profile details,#refine{padding:12px 0}
+summary{cursor:pointer;font-weight:650}
+#turns{max-height:54dvh;overflow:auto}
+#chat{position:sticky;bottom:6px;background:white}
+#grid article,#turns article{background:white;border:1px solid var(--line);padding:14px;border-radius:16px;margin:8px 0;display:grid;gap:6px}
+#grid>div{align-self:start}
+#grid .card{width:100%}
+.workspace:has(#review[hidden]):has(#count:empty):has(#progress[hidden]){grid-template-columns:minmax(0,800px);justify-content:center}
+.workspace:has(#review[hidden]):has(#count:empty):has(#progress[hidden]) aside{display:none}
+#notice:not(:empty){position:sticky;top:5px;z-index:2}
+
+#login .primary,#preferences .primary{display:block;width:100%;margin-top:18px}
+#restart{align-self:flex-end}
+h1[tabindex="-1"]:focus{outline:0}
+#tabs button{min-width:110px}
+
+#review:not([hidden])~#chat{position:static}
+#review h2{scroll-margin-top:110px}
+#turns:not(:empty){padding-bottom:8px}
+#turns>p:not(.request){background:#f9f6f2;margin-right:5%}
+#review .flow{gap:10px}
+#notice:not(:empty){position:static}
+@media(max-width:850px){
+  .conversation{padding:16px}
+  #welcome{padding:6px 0}
+  #review .flow button{flex:1 1 130px}
+  .workspace:has(#review:not([hidden])) #chat{position:static}
+}

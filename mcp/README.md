@@ -1,5 +1,7 @@
 # Twiggy gateway contract
 
+This describes the internal handler. The public-facing HTTPS wrapper sets a browser cookie and returns only the token property for evaluation issuance. See ../ARCHITECTURE.md.
+
 Local integration source only. No external requests, credentials or deployment are needed for the tests. From the repository root on Node 24 run `node --test mcp/gateway.test.mjs`. Synthetic transports exercise validation, route mapping, concurrency, origin checks and sanitized errors. These tests do not prove Salesforce authentication or SDK interoperability and do not count as end-to-end intent evaluations.
 
 ## Request flow

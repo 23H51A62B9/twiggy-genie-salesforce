@@ -1,0 +1,17 @@
+.env*
+.git
+.sf
+.sfdx
+*.pem
+*.key
+qa-screenshots
+salesforce
+data
+tests
+evals
+scripts
+docs
+**/*.test.mjs
+*.log
+credentials.json
+secrets.json

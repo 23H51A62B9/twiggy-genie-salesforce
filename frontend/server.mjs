@@ -28,5 +28,5 @@ export async function assets({url},res,connected=false){
   } catch {res.writeHead(503);res.end()}
 }
 export const server = createServer((req,res)=>assets(req,res))
-if(import.meta.url===pathToFileURL(process.argv[1]).href)
+if(process.argv[1] && import.meta.url===pathToFileURL(process.argv[1]).href)
   server.listen(4173,'127.0.0.1',()=>console.log('http://127.0.0.1:4173'))

@@ -161,4 +161,16 @@ public class TwiggyApiTest {
             Assert.areEqual(1,[SELECT COUNT() FROM Twiggy_Account__c]);
         }
     }
+    @IsTest static void profileLogoutAndPuneSearch() {
+        System.runAs(gatewayUser()) {
+            String t = (String)request('eval/token',VALID,null,200).get('token');
+            request('profile/update','{"address":"Test Lane","city":"Pune","diet":"veg","allergens":[],"budget":150}',t,200);
+            Assert.areEqual('Test Lane',request('profile','{}',t,200).get('address'));
+            Assert.isTrue(JSON.serialize(request('tools/search_restaurants','{"query":"Peanut Chikki Large","filters":{"maxPrice":150}}',t,200)).contains('R023'));
+            request('profile/update','{"address":" ","city":"Pune","diet":"veg","allergens":[]}',t,400);
+            request('history','{}',t,200);
+            request('logout','{}',t,200);
+            request('profile','{}',t,401);
+        }
+    }
 }

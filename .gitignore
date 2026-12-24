@@ -5,6 +5,15 @@
 *.key
 *.pem
 *.p12
+*.pfx
+*.jks
+*.har
+*.ppk
+id_rsa*
+id_ed25519*
+*oauth*credentials*
+test-results/
+playwright-report/
 
 # Environment variables
 .env*

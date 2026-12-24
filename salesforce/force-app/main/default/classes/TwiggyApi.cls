@@ -75,11 +75,33 @@ global with sharing class TwiggyApi {
         if ('signup'.equals(route) || 'login'.equals(route)) return credentials(body,route == 'signup');
         Twiggy_Account__c owner = authenticate(req);
         Profile profile = (Profile)JSON.deserializeStrict(owner.Profile__c,Profile.class);
-        if ('profile'.equals(route)) {
+        if ('profile/update'.equals(route)) {
+            Map<String,Object> fields = (Map<String,Object>)JSON.deserializeUntyped(body);
+            Object address = fields.remove('address');
+            if (!(address instanceof String) || String.isBlank((String)address) || ((String)address).length()>255)
+                throw new BadRequestException();
+            Profile changed = parseProfile(JSON.serialize(fields));
+            owner.Address__c = ((String)address).trim();
+            owner.Profile__c = JSON.serialize(changed);
+            owner.Approval__c = null;
+            // Reprice before saving. An incompatible cart must be cleared explicitly.
+            TwiggyCommerce.run(owner,changed,'view_cart','{}');
+            TwiggyCommerce.invalidateBudget(owner);
+            update as user owner;
+            return new Map<String,Boolean>{'saved'=>true};
+        }
+        if ('profile'.equals(route) || 'logout'.equals(route) || 'history'.equals(route)) {
             Object input = JSON.deserializeUntyped(body);
             if (!(input instanceof Map<String,Object>) || !((Map<String,Object>)input).isEmpty()) {
                 throw new BadRequestException();
             }
+            if (route=='logout') {
+                owner.Expires__c = System.now().addSeconds(-1);
+                owner.Approval__c = null;
+                update as user owner;
+                return new Map<String,Boolean>{'signedOut'=>true};
+            }
+            if (route=='history') return TwiggyCommerce.history(owner.Id);
             Map<String,Object> result = (Map<String,Object>)JSON.deserializeUntyped(owner.Profile__c);
             if (owner.Address__c != null) result.put('address',owner.Address__c);
             return result;

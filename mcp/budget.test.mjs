@@ -66,3 +66,16 @@ test('currency separators, punctuation and delivery times',()=>{
   assert.deepEqual(spendingRequest('strictly under ₹2,000.'),{mode:'limit',amount:2000,exclusive:true})
   assert.deepEqual(spendingRequest('up to Rs. 150'),{mode:'limit',amount:150,exclusive:false})
 })
+
+test('ordinary yes keeps the budget proposal until explicit approval or rejection',async()=>{
+  const {ask,calls}=fixture()
+  await ask('make it two')
+  assert.match((await ask('yes')).text,/approve budget/)
+  assert.equal(calls.length,1)
+  await ask('approve budget')
+  assert.equal(calls.at(-1).budget_approval_id,warning.budget_approval_id)
+  await ask('make it two')
+  await ask('no')
+  await ask('approve budget')
+  assert.equal(calls.length,3)
+})

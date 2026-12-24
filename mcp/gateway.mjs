@@ -3,11 +3,20 @@ import { promisify } from 'node:util'
 import { accountProfile, signup, login, empty, profile, toolSchemas, valid } from './registry.mjs'
 
 const apex = 'https://orgfarm-d41468ac96-dev-ed.develop.my.salesforce.com/services/apexrest/twiggy/v1/'
+const aliases=new Map(Object.entries({peanuts:'peanut',groundnut:'peanut',groundnuts:'peanut',
+  'tree nut':'tree_nut','tree nuts':'tree_nut',milk:'dairy',eggs:'egg',soybean:'soy',soya:'soy',prawn:'shellfish',shrimp:'shellfish'}))
+function normalizeAllergens(values){
+  if(Array.isArray(values))return values.map(v=>typeof v==='string'?aliases.get(v.toLowerCase())??v.toLowerCase():v)
+  return values
+}
 const tokenFormat = /^[0-9a-f]{64}$/
 const routes = new Map([
   ['/api/signup', { action:'signup', schema:signup, issue:true }],
   ['/api/eval/token', { action:'eval/token', schema:profile, issue:true }],
   ['/api/profile', { action:'profile', schema:empty }],
+  ['/api/logout',{action:'logout',schema:empty}],
+  ['/api/history',{action:'history',schema:empty}],
+  ['/api/profile/update',{action:'profile/update',schema:{...accountProfile,required:[...accountProfile.required,'address']}}],
   ['/api/login', { action:'login', schema:login, issue:true }],
 ])
 
@@ -153,6 +162,9 @@ export function createGateway({ origin, salesforce, streamable }) {
       if (!route?.issue && !token) fail(401,'UNAUTHORIZED')
       const body = await readJson(req)
       if (route) {
+        if ((route.schema===login || route.schema===signup) && typeof body?.email==='string') body.email=body.email.trim().toLowerCase()
+        if(route.action==='profile/update' && (body?.lat===undefined)!==(body?.lng===undefined)) invalid()
+        if(Array.isArray(body?.allergens))body.allergens=normalizeAllergens(body.allergens)
         if (!valid(route.schema,body)) invalid()
         const args = route.schema === login || route.schema === signup ? await credentials(body) : body
         return asJson(await upstream(salesforce,route.action,args,token))
@@ -160,6 +172,7 @@ export function createGateway({ origin, salesforce, streamable }) {
 
       // Request-local scope prevents token sharing between streams and users.
       const callTool = async (tool,args) => {
+        if(Array.isArray(args?.filters?.excludeAllergens))args.filters.excludeAllergens=normalizeAllergens(args.filters.excludeAllergens)
         const schema = toolSchemas.get(tool)
         if (!schema || !valid(schema,args)) invalid()
         return upstream(salesforce,'tools/' + tool,args,token)

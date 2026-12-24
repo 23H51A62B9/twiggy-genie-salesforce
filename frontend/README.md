@@ -1,5 +1,7 @@
 ﻿# UI plan and acceptance cases
 
+This is the original planning record. Current verification and remaining work are in ../docs/TESTING.md.
+
 - Start disconnected. Catalogue loading → labelled unfiltered test reference, empty city/query/cuisine, or recoverable read error. Try Bengaluru, Chaat Hub 1 and Mysore Masala Dosa. Preserve IDs, show closed status and never render descriptions.
 - Profile draft → city, diet, explicit allergies or none and optional budget. Reject conflicting choices. No local identity or safety claims. Save requires server acknowledgement.
 - Menu → inspect labels and price. Only verified server eligibility enables adding. Cart empty → lines → server preview or denial. Test unavailable actions without network.
