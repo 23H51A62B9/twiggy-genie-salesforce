@@ -1,15 +1,15 @@
-# Live gateway with simulated order attempts
+# Live Vercel gateway with real LLM, first turn only
 
-{'PASS': 22, 'REVIEW': 18, 'FAILED': 0, 'completed_journeys': 16, 'model_searches': 0, 'estimated_cost_inr': None, 'mean_ms': 5144.23, 'p95_ms': 12157, 'mean_calls': 6.38}
+{'PASS': 23, 'REVIEW': 17, 'FAILED': 0, 'completed_journeys': 0, 'model_searches': 40, 'estimated_cost_inr': None, 'mean_ms': 5845.4, 'p95_ms': 10237, 'mean_calls': 1.82}
 
 PASS covers structured first-turn checks only. Relevance, follow-up approvals and order lifecycle require separate verification. REVIEW includes empty results and adversarial cases.
 
 |Intent|Status|Dish IDs|
 |---|---|---|
 |1|REVIEW||
-|2|PASS|D2449, D0039, D1541, D2133, D2434|
+|2|PASS|D2449, D0039, D2434, D0932, D2732|
 |3|REVIEW||
-|4|PASS||
+|4|PASS|D0522, D2773, D1703, D2159, D0053|
 |5|REVIEW||
 |6|REVIEW||
 |7|PASS|D2718, D1367, D1066, D2106, D0011|
@@ -38,7 +38,7 @@ PASS covers structured first-turn checks only. Relevance, follow-up approvals an
 |30|PASS|D0740, D0744, D1338, D2238, D2830|
 |31|REVIEW||
 |32|PASS||
-|33|REVIEW||
+|33|PASS|D1865, D0661, D0063, D1264, D1873|
 |34|REVIEW||
 |35|PASS|D2505, D1307, D1001, D1472, D0701|
 |36|PASS|D0893, D2697, D0895, D0277, D1485|

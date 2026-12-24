@@ -23,14 +23,27 @@ for(const a of ['peanut','tree_nut','egg','gluten','dairy','shellfish','soy','no
   label.append(box,' '+a.replace('_',' '))
   $('#allergies').append(label)
 }
-for(const idea of ['A light Jain lunch','Something under ₹300','A mild dinner']){
+function timeOfDayIdeas(hour=new Date().getHours()){
+  if(hour>=5&&hour<11) return {label:'Morning picks',ideas:['A light South Indian breakfast under ₹200','Sweet dessert under ₹150','Kuch mild Veg breakfast dikhao']}
+  if(hour>=11&&hour<16) return {label:'Lunch picks',ideas:['A light Jain lunch','North Indian lunch under ₹250','Kuch Veg lunch dikhao under ₹200']}
+  if(hour>=16&&hour<19) return {label:'Evening snack picks',ideas:['Street Food snacks under ₹150','Something sweet under ₹200','Chaat ya dessert dikhao']}
+  return {label:'Dinner picks',ideas:['A mild dinner under ₹300','Something under ₹300','Biryani ya Chinese dinner dikhao']}
+}
+const {label:mealLabel,ideas:mealIdeas}=timeOfDayIdeas()
+const ideaHeader=node('small',mealLabel+' · ')
+$('#ideas').append(ideaHeader)
+for(const idea of mealIdeas){
   $('#ideas').append(action(idea,()=>{
     $('textarea').value=idea
     $('textarea').focus()
   }))
 }
 let second=false, rows=[], cuisine='', busy=false, cart, preview, order, thread, timer
-const message=s=>put($('#notice'),s)
+const message=s=>{
+  const el=$('#notice')
+  put(el,s)
+  if(s && s!=='Working…') el.scrollIntoView?.({block:'nearest'})
+}
 const money=n=>'₹'+n.toLocaleString('en-IN')
 const checked=id=>$(id).checked
 function controls(){
@@ -299,6 +312,12 @@ $('#chat').onsubmit=e=>{
     if(reply.cart) showCart(reply.cart)
     if(reply.preview && reply.cart) review(reply.preview)
     if(reply.order) showOrder(reply.order)
+    if(checked('#tts') && globalThis.speechSynthesis){
+      speechSynthesis.cancel()
+      const spoken=new SpeechSynthesisUtterance(String(reply.text??'').replace(/[*_`#]/g,'').slice(0,500))
+      spoken.lang='en-IN'
+      speechSynthesis.speak(spoken)
+    }
   },event=>put(progress,event.tool?'Calling '+event.tool:event.status)).finally(()=>progress.remove())
 }
 function lines(target,data,withTotal=true){
@@ -389,7 +408,7 @@ function review(p,reconfirm=false){
 }
 $('#change').onclick=()=>{
   resetPreview()
-  request('genie',{text:'cancel preview'},reply=>showCart(reply.cart))
+  request('genie',{thread,text:'cancel preview'},reply=>{thread=reply.thread;showCart(reply.cart)})
   $('textarea').focus()
 }
 $('#quote').onclick=()=>{
@@ -469,7 +488,8 @@ function loadOrders(){
 page(client.connected?'Profile':'Genie')
 resetPreview()
 if(client.connected){
-  $('#restart').onclick=()=>request('genie',{text:'new conversation'},reply=>{
+  $('#restart').onclick=()=>request('genie',{thread,text:'new conversation'},reply=>{
+    thread=undefined
     $('#turns').replaceChildren()
     $('#welcome img').hidden=$('#welcome p').hidden=false
     put($('#Genie h1'),'What are you craving?')
@@ -500,6 +520,42 @@ if(client.connected){
   }
   $('textarea').onkeydown=e=>{
     if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();$('#chat').requestSubmit()}
+  }
+  const SpeechRec=globalThis.SpeechRecognition??globalThis.webkitSpeechRecognition
+  if(SpeechRec){
+    const mic=$('#mic')
+    mic.hidden=false
+    let activeRec=null
+    mic.onclick=()=>{
+      if(activeRec){activeRec.stop();return}
+      const rec=new SpeechRec()
+      activeRec=rec
+      rec.lang='en-IN'
+      rec.interimResults=false
+      rec.maxAlternatives=1
+      mic.setAttribute('aria-pressed','true')
+      put(mic,'⏹ Stop')
+      message('Listening… speak your order (will not auto-place checkout).')
+      rec.onresult=e=>{
+        const transcript=e.results?.[0]?.[0]?.transcript?.trim()
+        if(transcript){
+          $('textarea').value=transcript
+          $('textarea').focus()
+          message('Voice captured. Review your message and click Send.')
+        }
+      }
+      rec.onerror=()=>message('Voice input unavailable. Check microphone permission.')
+      rec.onend=()=>{
+        activeRec=null
+        mic.setAttribute('aria-pressed','false')
+        put(mic,'🎙 Speak')
+      }
+      rec.start()
+    }
+  }
+  if(globalThis.speechSynthesis){
+    $('#ttsWrap').hidden=false
+    $('#tts').onchange=()=>{if(!checked('#tts')) speechSynthesis.cancel()}
   }
   request('profile',{},signedIn)
   function refreshTrackedOrder(){

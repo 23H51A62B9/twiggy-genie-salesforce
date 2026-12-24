@@ -34,9 +34,9 @@
 </div>
 <div class="flow" id="ideas" aria-label="Draft suggestions" role="group"></div>
 <form id="chat">
-<textarea aria-label="Message Genie" aria-describedby="availability" required maxlength="1000" placeholder="Ask Genie about a meal…" rows="2"></textarea>
+<textarea aria-label="Message Genie" aria-describedby="availability" required maxlength="1000" placeholder="Ask Genie about a meal… (English / Hinglish / Voice)" rows="2"></textarea>
 <div class="send"><small id="availability">Draft only. Genie and ordering are offline.</small>
-<button disabled class="primary remote">Send ↑</button></div></form>
+<div class="flow"><button type="button" id="mic" aria-pressed="false" title="Voice input (fills message only, never auto-places orders)" hidden>🎙 Speak</button><label id="ttsWrap" hidden><input type="checkbox" id="tts"> 🔊 Voice</label><button disabled class="primary remote">Send ↑</button></div></div></form>
 </div>
 <aside class="panel" aria-label="Order overview">
 <div class="split"><h2 id="itemTitle">Your cart</h2><button id="quote" class="remote" disabled>Preview</button></div>

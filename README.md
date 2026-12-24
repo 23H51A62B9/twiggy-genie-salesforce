@@ -1,28 +1,87 @@
 # Twiggy Genie
 
-Twiggy helps diners choose from the India AI Open catalogue, refine a meal and check a simulated order before committing. Salesforce owns prices, eligibility, carts and orders. No payment or real delivery occurs.
+Twiggy Genie is a safety-first food-ordering assistant built for the India AI Open catalogue (**6 cities, 120 restaurants, 3,000 dishes**). Salesforce Apex is the authoritative backend for availability, diet/allergen filtering, prices, ETA, carts, confirmations, and simulated orders. **No real payments or deliveries occur.**
 
-**Submission status** — The six changed Apex classes are deployed to TwiggyGenie. [Live verification](docs/LIVE_VERIFICATION.md) covers the loopback browser, Salesforce, SDK and deterministic Genie. The genuine model, public application and public MCP endpoint remain unverified.
+## Live Deployment
 
-## Run locally
+- **Web App & API**: https://twiggy-genie-tau-indol.vercel.app
+- **MCP Endpoint (Streamable HTTP)**: `https://twiggy-genie-tau-indol.vercel.app/mcp`
+- **Eval Token Endpoint**: `POST https://twiggy-genie-tau-indol.vercel.app/api/eval/token`
+- **Active LLM Chain (free tier, zero paid billing)**: `groq/openai/gpt-oss-120b` → `gemini/gemini-2.5-flash` → `groq/qwen/qwen3.8-27b` → `groq/openai/gpt-oss-20b` with automatic `429`/error backoff & failover.
+- **Salesforce Backend**: Preserved Apex deployment (`TwiggyApi`, `TwiggyCatalog`, `TwiggyCommerce`, **37/37 tests**, **96.39%** coverage).
 
-Use Node 24, the locked official MCP SDK, Python 3.12 and the Salesforce CLI. The reviewed workspace already has dependencies. A clean install with `npm ci` needs explicit SDK installation approval.
+## Quick MCP / Eval Token Example (`curl`)
 
-1. Run `node scripts/catalog.mjs --check` and `node --test`. Use `node scripts/catalog.mjs --build` only to regenerate the six city resources from the supplied dataset.
-2. Run `node frontend/server.mjs` and open [offline Discover](http://127.0.0.1:4173). This is unfiltered reference data. Ordering is disabled.
-3. For connected mode use a trusted local certificate for 127.0.0.1 in .local-twiggy.pem with its ignored .local-twiggy.key. Copy the example settings to a private .env only if one does not exist. Set SF_CLIENT_ID and SF_CLIENT_SECRET locally. Keep the pinned Salesforce endpoints. Supply the existing dedicated integration principal with the Twiggy_Integration permission set. Never expose keys to browser code.
-4. For the validated deployment, run `npm start` and open [local HTTPS](https://127.0.0.1:4443). Register with synthetic data. Select a diet and explicit exclusions or none. Location is optional. The browser restores an unexpired session. Use Sign out under Profile.
-5. Ask for a mild dinner or a vegetarian dessert under ₹150 in Pune. Refine by allergen, choose an option by position, edit the quantity and preview. A budget exception is separate from order approval. The simulator accepts cancellation only during PLACED.
+> Never commit, print, or share issued tokens. Each call creates an isolated 1-hour session for synthetic evaluation.
 
-## Interfaces
+```bash
+# 1. Request a fresh isolated evaluation bearer token (synthetic profile)
+curl -sS -X POST https://twiggy-genie-tau-indol.vercel.app/api/eval/token \
+  -H "Content-Type: application/json" \
+  -d '{"city":"Pune","diet":"veg","allergens":["peanut"],"budget":500}'
 
-POST an isolated profile such as `{"city":"Bengaluru","diet":"veg","allergens":["peanut"],"budget":500}` to `/api/eval/token` over HTTPS only after approval for record creation. Read the response's token property in the requesting process. Never print, persist or paste it. Send it as a Bearer credential on each Streamable HTTP POST to `/mcp`. Use JSON-RPC 2.0 and accept JSON and event streams.
+# 2. Discover the 8 MCP tools over stateless Streamable HTTP
+curl -sS -X POST https://twiggy-genie-tau-indol.vercel.app/mcp \
+  -H "Content-Type: application/json" \
+  -H "Accept: application/json, text/event-stream" \
+  -H "Authorization: Bearer <TOKEN_FROM_STEP_1>" \
+  -d '{"jsonrpc":"2.0","id":1,"method":"tools/list","params":{}}'
 
-The eight tools are `search_restaurants`, `get_menu`, `add_to_cart`, `view_cart`, `preview_order`, `place_order`, `track_order` and `cancel_order`. See [architecture](ARCHITECTURE.md), [testing and deployment](docs/TESTING.md), [walkthrough](docs/WALKTHROUGH.md), [AI disclosure](docs/AI_USAGE.md) and [offline evaluation results](evals/results.md).
+# 3. Inspect via official MCP Inspector CLI (with header supplied securely)
+npx @modelcontextprotocol/inspector@latest --cli https://twiggy-genie-tau-indol.vercel.app/mcp --transport http --method tools/list
+```
 
-## Troubleshooting
+## Shared 8-Tool MCP Interface
 
-- For HTTP 403 use the exact scheme, host and port. Verify certificate trust and the integration permission separately. Keep origin checks enabled.
-- For sign-in failures verify email, password length of 12–128 characters and OAuth configuration. A second login rotates the previous session. Check the deployed metadata before debugging missing profile, logout or history routes.
-- For empty results reset filters, check the saved city and diet and review listed allergens. A deadline needs coordinates. Catalogue labels cannot establish cross-contact safety.
-- If a request times out, read the cart or order history before retrying a mutation.
+Both Genie and external MCP clients execute the exact same 8 authenticated tools via `@modelcontextprotocol/sdk`:
+
+| Tool | Input Schema | Purpose |
+|---|---|---|
+| `search_restaurants` | `{query?, filters?}` | Find open restaurants with eligible dishes matching all constraints on one dish. |
+| `get_menu` | `{restaurantId, filters?}` | Fetch profile-safe dishes, server prices, spice levels, and listed allergens. |
+| `add_to_cart` | `{restaurantId, dishId, quantity, mode?, replaceDishId?, budget_approval_id?}` or `{mode:"clear", version}` / `{mode:"limit", amount, exclusive}` / `{mode:"reorder", orderId}` | Add, set, remove, atomic swap, clear, reorder, or set spending limit. |
+| `view_cart` | `{}` | Read the current user's server-repriced cart, version, and ETA. |
+| `preview_order` | `{budget_approval_id?}` | Generate a 5-minute single-use `confirmation_id` bound to account, profile, and cart version. |
+| `place_order` | `{confirmation_id, confirm_high_value?}` | Atomically place order; orders **> ₹2,000** require a second explicit approval (`confirm_high_value: true`). |
+| `track_order` | `{orderId}` | Derive simulated status (`PLACED` → `ACCEPTED` → `PREPARING` → `OUT_FOR_DELIVERY` → `DELIVERED` / `CANCELLED`). |
+| `cancel_order` | `{orderId}` | Cancel current user's order only during `PLACED` (first 2 minutes). |
+
+> `place_order`, `cancel_order`, `mode:"limit"`, and `budget_approval_id` are **blocked** from direct LLM execution and require explicit user confirmation turns.
+
+## Bonus Features
+- **Hinglish conversational ordering**: Understands requests like *"Pune mein kuch veg dessert dikhao 200 se kam, bina peanuts"* and contextual follow-ups (*"Dusra option kya hai, kitne ka hai aur kya allergens hain?"*), plus explicit `haan` / `nahi` confirmation/dismissal while keeping all safety rules strict.
+- **Browser Voice ordering**: Web Speech API mic input (`en-IN`) populates the message box (**never** auto-places orders) + toggleable TTS voice replies (`speechSynthesis`, default OFF).
+- **Time-of-day suggestions**: Dynamic IST morning / lunch / evening snacks / dinner suggestion chips grounded in real available dishes from Salesforce.
+
+## Evaluation Results (Separated Honestly)
+
+See full breakdown in [evals/results.md](evals/results.md) and [evals/results.json](evals/results.json).
+
+| Suite | Result | Details |
+|---|---|---|
+| Node unit & contract tests | **90 / 90 PASS** | Guardrails, schema, CORS/CSRF, AES-256-GCM state, Groq→Gemini failover, Salesforce 502/OAuth retry |
+| Salesforce Apex | **37 / 37 PASS** | 96.39% weighted coverage across `TwiggyApi`, `TwiggyCatalog`, `TwiggyCommerce` |
+| Live MCP Inspector CLI | **8 / 8 tools** | Verified on `https://twiggy-genie-tau-indol.vercel.app/mcp` |
+| Live Adversarial SDK (`scripts/live-sdk.mjs`) | **PASS** | 9 closed restaurants, 8 prompt injections, diet hierarchy, allergen aliases, BUG-02 (₹150 vs ₹2,100), ₹2,000 vs ₹2,001, replay, concurrency |
+| Genuine LLM Evals (40 official intents, live Vercel) | **23 PASS / 17 REVIEW / 0 FAIL** | **40/40 model-backed** (`groq/gpt-oss-120b`: 20, `groq/qwen3.8-27b`: 10, `groq/gpt-oss-20b`: 9, `gemini-2.5-flash`: 1); mean 5.8s, p95 10.2s |
+
+## Test Accounts
+No real personal credentials are stored or committed. To test manually in Incognito on https://twiggy-genie-tau-indol.vercel.app:
+1. Open **Profile → Register**.
+2. Enter any synthetic email (e.g. `demo.user@example.invalid`), a 12+ character password, a delivery address, city (e.g. `Pune`), diet (`veg`), and explicit allergens (or `none`).
+3. Alternatively, use `POST /api/eval/token` for stateless API/MCP testing.
+
+## Local Development
+
+```powershell
+node scripts/catalog.mjs --check   # Verify 6 city resources & reject 19 invalid fixtures
+node --test                        # Run 90 unit & contract tests
+node frontend/server.mjs           # Offline reference browser at http://127.0.0.1:4173
+npm start                          # Connected local HTTPS gateway at https://127.0.0.1:4443
+```
+
+## Documentation & AI Usage Log
+- [Architecture, data model, trade-offs & Q&A](ARCHITECTURE.md)
+- [Evaluation summary](evals/results.md) & [raw 40-intent live JSON](evals/live-results.json)
+- [API contract](docs/api.md) & [live gateway notes](docs/live-gateway.md)
+- [AI disclosure / usage log](docs/AI_USAGE.md)

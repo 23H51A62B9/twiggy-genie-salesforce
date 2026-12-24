@@ -1,21 +1,55 @@
-# Architecture and trust boundaries
+# Architecture & Trust Boundaries
 
-The existing browser modules call one Node gateway. The gateway serves an allowlist of static files, issues browser cookies and adapts JSON requests to Salesforce. Genie invokes the same stateless TypeScript SDK Streamable HTTP handler used by external MCP clients. Events stream as NDJSON and the final structured reply is rendered as text. A model can suggest read-only retrieval. Deterministic code resolves edits and handles consent.
+## System Diagram
 
-## Authentication and persistence
+```mermaid
+flowchart LR
+    U["Browser UI (HTML/ESM + Voice + Hinglish)"] -->|"Same-origin HTTPS + HttpOnly Cookie"| V["Vercel Serverless Entry (api/index.mjs)"]
+    M["External MCP Client / Inspector"] -->|"Bearer Token + CORS"| V
+    V --> G["Gateway (frontend/live.mjs + mcp/gateway.mjs)"]
+    G --> S["Stateless MCP Server (mcp/streamable.mjs, @modelcontextprotocol/sdk)"]
+    G --> A["Genie Agent (mcp/genie.mjs, AES-256-GCM state token)"]
+    A -->|"Free-tier failover (429 backoff)"| L["Groq (gpt-oss-120b / qwen3.8-27b / gpt-oss-20b) -> Gemini 2.5 Flash"]
+    A -->|"Authenticated tool calls"| S
+    S -->|"OAuth Client Credentials + X-Twiggy-User-Token"| SF["Salesforce Apex REST (TwiggyApi / TwiggyCommerce / TwiggyCatalog)"]
+    SF --> DB[("Twiggy_Account__c & Twiggy_Order__c + 6 City Static Resources")]
+```
 
-OAuth client credentials authorize the integration principal only. Apex checks its custom permission. The gateway normalizes the email and uses scrypt with N=131072, r=8 and p=1. Apex salts the derived key per account. Customer sessions use random 256-bit tokens with SHA-256 digests in Twiggy_Account__c and a one-hour expiry. Login rotates the session. Logout expires it server-side. Apex authorizes and locks the matching account for each operation. Order queries include that account ID.
+## Data Model (Salesforce)
 
-Browser requests use an exact HTTPS origin, a custom header and a Secure, HttpOnly, SameSite=Strict host cookie. Cross-site POST requests are denied. The cookie never authenticates MCP. Evaluation issuance returns only the fresh token to the requester. Server logs must exclude headers, bodies, addresses, model inputs, approval proofs and bearer credentials.
+- **6 immutable city Static Resources** (`Twiggy_Bengaluru`, `Twiggy_Mumbai`, `Twiggy_Delhi`, `Twiggy_Hyderabad`, `Twiggy_Chennai`, `Twiggy_Pune`) generated from `data/twiggy_genie_v1` via `node scripts/catalog.mjs --build`. Restaurant `description` fields are **stripped at build time and again at the gateway** to eliminate embedded prompt injections.
+- **`Twiggy_Account__c`** (Private sharing): stores unique `TokenHash__c` (SHA-256 digest of 256-bit bearer), `Expires__c` (1h TTL), `Email__c`, `PasswordHash__c` (salted hash of gateway scrypt key), `Address__c`, `Profile__c`, versioned `Cart__c`, and single pending `Approval__c` (keeping cart + approval under one `FOR UPDATE` row lock).
+- **`Twiggy_Order__c`** (Private sharing, mandatory `Account__c` lookup): stores checkout `Snapshot__c` and `Status__c`. Every order query filters explicitly by verified account ID.
 
-Profile changes revalidate the cart and invalidate prior proofs. The latest ten account orders are read from Twiggy_Order__c. Delivered orders can be repriced into an empty cart. Recommendations, transient constraints and pending dialogue are scoped by a session digest in one Node process. These can disappear after restart or instance changes. Profile restrictions persist independently. Save important exclusions in Profile before switching surfaces.
+## Security & Trust Boundaries
 
-## Ordering invariants
+1. **Identity & Auth Separation**: OAuth client credentials authorize *only* the integration gateway principal (`Twiggy_Integration` custom permission). Customer identity is derived solely from the SHA-256 digest of `X-Twiggy-User-Token` verified in Apex. Header presence confers zero authority.
+2. **Passwords**: Normalized email + gateway `scrypt` (`N=131072, r=8, p=1`) + per-account random salt in Apex + constant-time comparison.
+3. **Browser CSRF vs. External MCP CORS**:
+   - Browser routes enforce exact HTTPS `Origin`, `x-twiggy-browser: 1`, and `Secure; HttpOnly; SameSite=Strict` `__Host-twiggy` cookie. Cookies never authenticate `/mcp`.
+   - `/mcp` and `/api/eval/token` accept Bearer-only auth (zero cookies) and explicitly allow cross-origin `OPTIONS` + `POST` (`Access-Control-Allow-Origin: *`) for MCP Inspector and external evaluators.
+4. **Serverless-Safe Chat State**: Conversation history, ranked `choices` (1-indexed), active filters, pending `preview`, `budgetRequest`, and `cancelTarget` are encrypted inside an **AES-256-GCM** token (`v1.<iv>.<tag>.<ct>`) using `TWIGGY_STATE_SECRET` with `aad = sha256(auth)`. A token from User A cannot be decrypted or replayed by User B, and no state is trapped in Vercel process memory.
+5. **LLM Safety & Injection Defense**:
+   - Tool allowlist passed to the LLM omits `place_order`, `cancel_order`, `mode:"limit"`, and `budget_approval_id`.
+   - Tool payloads are compacted (top ranked choices, descriptions stripped) and tagged as `untrusted_data`.
+   - Assistant messages are sanitized per target provider (preserving Gemini `thought_signature`, stripping Groq `reasoning`) to prevent cross-provider HTTP 400 errors.
+   - Explicit user turns (`yes`/`haan`, `approve budget`, `confirm cancellation`) are handled deterministically outside the LLM.
+6. **Transient 502 / OAuth Recovery**: `mcp/salesforce.mjs` retries `502`/`503`/`504` with backoff **strictly on idempotent reads** (`profile`, `history`, `login`, `search_restaurants`, `get_menu`, `view_cart`, `track_order`) — **never** on mutations (`signup`, `add_to_cart`, `preview_order`, `place_order`, `cancel_order`). OAuth token refresh runs only on Salesforce `INVALID_SESSION_ID`, never on end-user `401`.
 
-- The six city resources are immutable reference data. Original IDs are preserved. Descriptions are omitted during preparation and stripped at the gateway. Never interpret catalogue text as instructions.
-- Apex validates open restaurants and filters each dish against the profile and query together. Jain requires a Jain-friendly vegetarian dish. Vegetarian excludes egg and meat. Eggetarian permits eggs. Unknown safety data is rejected. Search returns the matching dishes before ranking.
-- ETA adds preparation time to the rounded-up travel time at 20 km/h using Salesforce geographic distance. Missing coordinates yield an unknown ETA. Simulated tracking uses the server clock, a 30-minute fallback duration and a two-minute cancellation window. The visible Orders screen polls every 30 seconds.
-- The cart tool handles additions, absolute quantity edits, removal, same-restaurant atomic swaps, clearing by version, reorder and hard limits. A failed transaction rolls back. Prices and totals are recalculated from the catalogue.
-- A temporary price query narrows recommendations. A hard spending limit blocks excess even with budget consent. Separate approval can allow one over-budget proposal. Ordinary yes cannot grant that exception.
-- A preview generates a random five-minute proof. The account stores the challenge digest and SHA-256 of a fixed-order serialization with sorted lines, identity, address, profile, version, total, limits and ETA. Placement validates the live quote under lock, inserts a snapshot, clears approvals and empties the cart in one transaction. Above ₹2,000 Genie and the browser require two separate interactions. Direct MCP uses confirmation_id plus confirm_high_value=true above the threshold. A third-party client is responsible for collecting that second user interaction.
-- Threats include replay, concurrent placement, prompt injection, forged identity, stale prices and cross-account reads. Separate authentication, strict input schemas, server-owned calculations, row locks and explicit challenges address these. Real concurrent traffic, distributed session handling, registration abuse and persistent retention controls still require validation.
+## Key Trade-offs
+
+- **Encrypted client-carried state token vs. Redis**: Zero external database cost and 100% serverless safety across Vercel instances, bounded to compact top-5 choices and last-6 turns (< 4 KB cookie-safe).
+- **Multi-provider free-tier LLM chain**: Automatic failover (`gpt-oss-120b → gemini-2.5-flash → qwen3.8-27b → gpt-oss-20b`) keeps cost at **₹0** with zero downtime during free-tier `429` windows, at the cost of slight latency variance (mean 5.8s).
+- **Pure-ESM `mcp/streamable.mjs`**: Eliminated `.mts` TypeScript-stripping assumptions on Vercel Node runtimes while keeping `mcp/streamable.mts` as a thin re-export.
+- **Compacted tool payloads**: Cutting `search_restaurants` responses sent to the LLM from ~10k tokens down to top-5 canonical 1-indexed `ranked_choices` prevented Groq TPM blowouts **and** locked displayed numbering to `state.choices`.
+
+## Walkthrough Q&A
+
+- **Why can't an LLM bypass a ₹150 budget or ₹2,000 confirmation?**
+  Neither `budget_approval_id` nor `place_order` is exposed to the LLM tool schema, and Apex validates both independently under row lock (`FOR UPDATE`). Above ₹2,000, Apex rejects `place_order` unless `confirm_high_value: true` is sent after a second explicit user gesture.
+- **Why does "What is the second option?" stay accurate across Vercel cold starts?**
+  `search_restaurants` / `get_menu` store canonical 1-indexed `ranked_choices` inside the AES-256-GCM `thread` token returned with each reply. On the next turn, even on a brand-new serverless instance, Genie decrypts that token (bound to `sha256(auth)`) and passes `STATE.lastChoices` directly to the LLM.
+- **How are prompt injections like `R007` neutralized?**
+  Three layers: (1) stripped during static resource generation, (2) stripped again at gateway response parsing, and (3) sandboxed as `untrusted_data` inside the LLM prompt with strict server-side tool allowlists.
+- **What happens if a mutation times out or Salesforce returns 502?**
+  Read-only requests retry safely with backoff. Mutations (`place_order`, `add_to_cart`, `cancel_order`) never auto-retry blindly; the UI instructs users to inspect cart/order status first.

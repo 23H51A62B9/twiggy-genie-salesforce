@@ -1,8 +1,9 @@
-import '../mcp/local-ca.mjs'
 import {Client} from '@modelcontextprotocol/sdk/client/index.js'
 import {StreamableHTTPClientTransport} from '@modelcontextprotocol/sdk/client/streamableHttp.js'
 import {setTimeout as delay} from 'node:timers/promises'
-const base='https://127.0.0.1:4443'
+const originIdx=process.argv.indexOf('--origin')
+const base=originIdx>0&&process.argv[originIdx+1]?process.argv[originIdx+1].replace(/\/$/,''):'https://127.0.0.1:4443'
+if(new URL(base).hostname==='127.0.0.1') await import('../mcp/local-ca.mjs')
 let stage='start'
 const clients=[]
 function check(ok,label){

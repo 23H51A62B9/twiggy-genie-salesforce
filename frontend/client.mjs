@@ -90,11 +90,16 @@ export function createSession(send=fetch){
         DISH_UNAVAILABLE:'That dish is unavailable. Check your diet and listed allergens.',
         MIXED_RESTAURANTS:'Choose food from one restaurant or clear your cart first.',
         CANNOT_CANCEL:'This order can no longer be cancelled.',CART_CHANGED:'Your cart changed. Preview again.',
-        INVALID_INPUT:'Check the required fields and try again.'}
+        INVALID_INPUT:'Check the required fields and try again.',
+        BUSY:'Server is busy processing another sign-in. Wait a moment and try again.',
+        UPSTREAM_UNAVAILABLE:'Backend service is temporarily unavailable. Please try again in a few seconds.',
+        FORBIDDEN:'Request origin was blocked. Reload the page on this exact site URL.'}
       const detail=expired?'Your session expired. Sign in again.':
-        response.status>=500?'Service temporarily unavailable. Try again shortly.':
-        operation==='login'?'Check your email and password.':
-        operation==='signup'?'Could not create this account. Check your details or try signing in.':
+        response.status===429?'Too many attempts right now. Please wait a minute and try again.':
+        response.status===503&&code==='BUSY'?messages.BUSY:
+        response.status>=500?'Service temporarily unavailable (HTTP '+response.status+'). Try again shortly.':
+        operation==='login'?(response.status===401?'Incorrect email or password.':'Login failed ('+(code||'check your email and password')+').'):
+        operation==='signup'?(code==='INVALID_INPUT'?'Could not create account. Use a valid email (or try Sign in if already registered), a 12–128 char password, address, city, diet, and allergens.':'Could not create this account ('+(code||'check your details')+').'):
         Object.hasOwn(messages,code)?messages[code]:'Could not complete this request. Refresh your cart and try again.'
       throw Object.assign(Error(detail),{safe:true,expired})
     }

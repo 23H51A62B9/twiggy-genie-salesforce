@@ -54,3 +54,6 @@ secrets.json
 
 # Private QA artifacts
 qa-screenshots/
+
+.vercel
+.env*

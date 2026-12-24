@@ -31,3 +31,42 @@ test('OAuth cache coalesces calls and rejects other domains',async()=>{
   await assert.rejects(salesforce(new Request('https://example.invalid/',{method:'POST'})))
   assert.throws(()=>binding({...env,SF_INSTANCE_URL:'https://example.invalid'}))
 })
+
+test('Salesforce binding retries idempotent 502s, refreshes only on INVALID_SESSION_ID, never retries mutations',async()=>{
+  const env={SF_CLIENT_ID:'synthetic',SF_CLIENT_SECRET:'synthetic'}
+  let oauthCalls=0, profileCalls=0, placeCalls=0, userAuthCalls=0
+  const {salesforce}=binding(env,async req=>{
+    if(typeof req==='string'){
+      oauthCalls++
+      return Response.json({instance_url:instance,access_token:'tok-'+oauthCalls})
+    }
+    if(req.url.endsWith('/profile')){
+      profileCalls++
+      if(profileCalls===1) return new Response('bad gateway',{status:502})
+      if(profileCalls===2) return Response.json([{errorCode:'INVALID_SESSION_ID',message:'Session expired or invalid'}],{status:401})
+      return Response.json({city:'Pune',diet:'veg',allergens:[]})
+    }
+    if(req.url.endsWith('/tools/view_cart')){
+      userAuthCalls++
+      return Response.json({error:'UNAUTHORIZED'},{status:401})
+    }
+    if(req.url.endsWith('/tools/place_order')){
+      placeCalls++
+      return new Response('bad gateway',{status:502})
+    }
+    return Response.json({})
+  })
+  const prof=await salesforce(new Request(rest+'profile',{method:'POST'}))
+  assert.equal(prof.status,200)
+  assert.equal(oauthCalls,2) // initial + refreshed on INVALID_SESSION_ID
+  assert.equal(profileCalls,3) // 502 -> 401 INVALID_SESSION_ID -> 200
+
+  const user401=await salesforce(new Request(rest+'tools/view_cart',{method:'POST'}))
+  assert.equal(user401.status,401)
+  assert.equal(userAuthCalls,1)
+  assert.equal(oauthCalls,2) // end-user 401 must NOT refresh OAuth
+
+  const mut502=await salesforce(new Request(rest+'tools/place_order',{method:'POST',body:'{}'}))
+  assert.equal(mut502.status,502)
+  assert.equal(placeCalls,1) // NEVER retry non-idempotent mutation
+})

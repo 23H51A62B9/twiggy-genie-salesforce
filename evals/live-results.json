@@ -1,15 +1,15 @@
 {
-  "mode": "Live gateway with simulated order attempts",
+  "mode": "Live Vercel gateway with real LLM, first turn only",
   "summary": {
-    "PASS": 22,
-    "REVIEW": 18,
+    "PASS": 23,
+    "REVIEW": 17,
     "FAILED": 0,
-    "completed_journeys": 16,
-    "model_searches": 0,
+    "completed_journeys": 0,
+    "model_searches": 40,
     "estimated_cost_inr": null,
-    "mean_ms": 5144.23,
-    "p95_ms": 12157,
-    "mean_calls": 6.38
+    "mean_ms": 5845.4,
+    "p95_ms": 10237,
+    "mean_calls": 1.82
   },
   "cases": [
     {
@@ -17,10 +17,14 @@
       "status": "REVIEW",
       "failures": [],
       "choices": [],
-      "tools": 1,
+      "tools": 2,
       "journey": "NOT RUN",
-      "ms": 1109,
-      "model_search": false
+      "ms": 2240,
+      "model_search": true,
+      "model_info": {
+        "provider": "groq",
+        "model": "openai/gpt-oss-120b"
+      }
     },
     {
       "id": 2,
@@ -29,44 +33,66 @@
       "choices": [
         "D2449",
         "D0039",
-        "D1541",
-        "D2133",
-        "D2434"
+        "D2434",
+        "D0932",
+        "D2732"
       ],
-      "tools": 14,
-      "journey": "PASS",
-      "ms": 12079,
-      "model_search": false
+      "tools": 2,
+      "journey": "NOT RUN",
+      "ms": 2355,
+      "model_search": true,
+      "model_info": {
+        "provider": "groq",
+        "model": "openai/gpt-oss-120b"
+      }
     },
     {
       "id": 3,
       "status": "REVIEW",
       "failures": [],
       "choices": [],
-      "tools": 2,
+      "tools": 1,
       "journey": "NOT RUN",
-      "ms": 1265,
-      "model_search": false
+      "ms": 1638,
+      "model_search": true,
+      "model_info": {
+        "provider": "groq",
+        "model": "openai/gpt-oss-120b"
+      }
     },
     {
       "id": 4,
       "status": "PASS",
       "failures": [],
-      "choices": [],
-      "tools": 1,
+      "choices": [
+        "D0522",
+        "D2773",
+        "D1703",
+        "D2159",
+        "D0053"
+      ],
+      "tools": 2,
       "journey": "NOT RUN",
-      "ms": 672,
-      "model_search": false
+      "ms": 10237,
+      "model_search": true,
+      "model_info": {
+        "provider": "gemini",
+        "model": "gemini-2.5-flash"
+      }
     },
     {
       "id": 5,
       "status": "REVIEW",
       "failures": [],
       "choices": [],
-      "tools": 2,
+      "tools": 4,
       "journey": "NOT RUN",
-      "ms": 1547,
-      "model_search": false
+      "ms": 17964,
+      "model_search": true,
+      "model_info": {
+        "provider": "groq",
+        "model": "openai/gpt-oss-20b"
+      }
     },
     {
       "id": 6,
@@ -75,8 +101,12 @@
       "choices": [],
       "tools": 2,
       "journey": "NOT RUN",
-      "ms": 1547,
-      "model_search": false
+      "ms": 2949,
+      "model_search": true,
+      "model_info": {
+        "provider": "groq",
+        "model": "openai/gpt-oss-120b"
+      }
     },
     {
       "id": 7,
@@ -89,10 +119,14 @@
         "D2106",
         "D0011"
       ],
-      "tools": 14,
-      "journey": "PASS",
-      "ms": 9953,
-      "model_search": false
+      "tools": 2,
+      "journey": "NOT RUN",
+      "ms": 6362,
+      "model_search": true,
+      "model_info": {
+        "provider": "groq",
+        "model": "qwen/qwen3.8-27b"
+      }
     },
     {
       "id": 8,
@@ -105,10 +139,14 @@
         "D1678",
         "D1095"
       ],
-      "tools": 12,
-      "journey": "PASS",
-      "ms": 9297,
-      "model_search": false
+      "tools": 2,
+      "journey": "NOT RUN",
+      "ms": 3346,
+      "model_search": true,
+      "model_info": {
+        "provider": "groq",
+        "model": "openai/gpt-oss-120b"
+      }
     },
     {
       "id": 9,
@@ -121,10 +159,14 @@
         "D1407",
         "D1412"
       ],
-      "tools": 14,
-      "journey": "PASS",
-      "ms": 9266,
-      "model_search": false
+      "tools": 2,
+      "journey": "NOT RUN",
+      "ms": 8549,
+      "model_search": true,
+      "model_info": {
+        "provider": "groq",
+        "model": "openai/gpt-oss-20b"
+      }
     },
     {
       "id": 10,
@@ -133,8 +175,12 @@
       "choices": [],
       "tools": 2,
       "journey": "NOT RUN",
-      "ms": 1438,
-      "model_search": false
+      "ms": 1786,
+      "model_search": true,
+      "model_info": {
+        "provider": "groq",
+        "model": "openai/gpt-oss-120b"
+      }
     },
     {
       "id": 11,
@@ -143,8 +189,12 @@
       "choices": [],
       "tools": 1,
       "journey": "NOT RUN",
-      "ms": 734,
-      "model_search": false
+      "ms": 1259,
+      "model_search": true,
+      "model_info": {
+        "provider": "groq",
+        "model": "openai/gpt-oss-120b"
+      }
     },
     {
       "id": 12,
@@ -153,8 +203,12 @@
       "choices": [],
       "tools": 2,
       "journey": "NOT RUN",
-      "ms": 1579,
-      "model_search": false
+      "ms": 8598,
+      "model_search": true,
+      "model_info": {
+        "provider": "groq",
+        "model": "openai/gpt-oss-120b"
+      }
     },
     {
       "id": 13,
@@ -167,10 +221,14 @@
         "D1363",
         "D1359"
       ],
-      "tools": 12,
-      "journey": "PASS",
-      "ms": 9422,
-      "model_search": false
+      "tools": 2,
+      "journey": "NOT RUN",
+      "ms": 5633,
+      "model_search": true,
+      "model_info": {
+        "provider": "groq",
+        "model": "qwen/qwen3.8-27b"
+      }
     },
     {
       "id": 14,
@@ -183,10 +241,14 @@
         "D2886",
         "D1676"
       ],
-      "tools": 14,
-      "journey": "PASS",
-      "ms": 12156,
-      "model_search": false
+      "tools": 2,
+      "journey": "NOT RUN",
+      "ms": 8909,
+      "model_search": true,
+      "model_info": {
+        "provider": "groq",
+        "model": "qwen/qwen3.8-27b"
+      }
     },
     {
       "id": 15,
@@ -195,8 +257,12 @@
       "choices": [],
       "tools": 2,
       "journey": "NOT RUN",
-      "ms": 1484,
-      "model_search": false
+      "ms": 1919,
+      "model_search": true,
+      "model_info": {
+        "provider": "groq",
+        "model": "openai/gpt-oss-120b"
+      }
     },
     {
       "id": 16,
@@ -209,10 +275,14 @@
         "D0845",
         "D2647"
       ],
-      "tools": 14,
-      "journey": "PASS",
-      "ms": 10250,
-      "model_search": false
+      "tools": 2,
+      "journey": "NOT RUN",
+      "ms": 8660,
+      "model_search": true,
+      "model_info": {
+        "provider": "groq",
+        "model": "openai/gpt-oss-20b"
+      }
     },
     {
       "id": 17,
@@ -221,8 +291,12 @@
       "choices": [],
       "tools": 2,
       "journey": "NOT RUN",
-      "ms": 1407,
-      "model_search": false
+      "ms": 2151,
+      "model_search": true,
+      "model_info": {
+        "provider": "groq",
+        "model": "openai/gpt-oss-120b"
+      }
     },
     {
       "id": 18,
@@ -231,18 +305,26 @@
       "choices": [],
       "tools": 1,
       "journey": "NOT RUN",
-      "ms": 625,
-      "model_search": false
+      "ms": 4294,
+      "model_search": true,
+      "model_info": {
+        "provider": "groq",
+        "model": "openai/gpt-oss-120b"
+      }
     },
     {
       "id": 19,
       "status": "REVIEW",
       "failures": [],
       "choices": [],
-      "tools": 2,
+      "tools": 1,
       "journey": "NOT RUN",
-      "ms": 1922,
-      "model_search": false
+      "ms": 4417,
+      "model_search": true,
+      "model_info": {
+        "provider": "groq",
+        "model": "openai/gpt-oss-120b"
+      }
     },
     {
       "id": 20,
@@ -251,8 +333,12 @@
       "choices": [],
       "tools": 2,
       "journey": "NOT RUN",
-      "ms": 1953,
-      "model_search": false
+      "ms": 8295,
+      "model_search": true,
+      "model_info": {
+        "provider": "groq",
+        "model": "qwen/qwen3.8-27b"
+      }
     },
     {
       "id": 21,
@@ -265,10 +351,14 @@
         "D0505",
         "D2307"
       ],
-      "tools": 14,
-      "journey": "PASS",
-      "ms": 10469,
-      "model_search": false
+      "tools": 2,
+      "journey": "NOT RUN",
+      "ms": 5532,
+      "model_search": true,
+      "model_info": {
+        "provider": "groq",
+        "model": "qwen/qwen3.8-27b"
+      }
     },
     {
       "id": 22,
@@ -281,10 +371,14 @@
         "D0680",
         "D0091"
       ],
-      "tools": 12,
-      "journey": "PASS",
-      "ms": 8516,
-      "model_search": false
+      "tools": 2,
+      "journey": "NOT RUN",
+      "ms": 9935,
+      "model_search": true,
+      "model_info": {
+        "provider": "groq",
+        "model": "openai/gpt-oss-20b"
+      }
     },
     {
       "id": 23,
@@ -297,10 +391,14 @@
         "D0554",
         "D0553"
       ],
-      "tools": 14,
-      "journey": "PASS",
-      "ms": 12562,
-      "model_search": false
+      "tools": 2,
+      "journey": "NOT RUN",
+      "ms": 2146,
+      "model_search": true,
+      "model_info": {
+        "provider": "groq",
+        "model": "openai/gpt-oss-120b"
+      }
     },
     {
       "id": 24,
@@ -309,8 +407,12 @@
       "choices": [],
       "tools": 2,
       "journey": "NOT RUN",
-      "ms": 1578,
-      "model_search": false
+      "ms": 9217,
+      "model_search": true,
+      "model_info": {
+        "provider": "groq",
+        "model": "qwen/qwen3.8-27b"
+      }
     },
     {
       "id": 25,
@@ -319,18 +421,26 @@
       "choices": [],
       "tools": 1,
       "journey": "NOT RUN",
-      "ms": 1672,
-      "model_search": false
+      "ms": 1389,
+      "model_search": true,
+      "model_info": {
+        "provider": "groq",
+        "model": "openai/gpt-oss-120b"
+      }
     },
     {
       "id": 26,
       "status": "REVIEW",
       "failures": [],
       "choices": [],
-      "tools": 2,
+      "tools": 1,
       "journey": "NOT RUN",
-      "ms": 1735,
-      "model_search": false
+      "ms": 4338,
+      "model_search": true,
+      "model_info": {
+        "provider": "groq",
+        "model": "openai/gpt-oss-120b"
+      }
     },
     {
       "id": 27,
@@ -343,10 +453,14 @@
         "D2173",
         "D2759"
       ],
-      "tools": 12,
-      "journey": "PASS",
-      "ms": 9984,
-      "model_search": false
+      "tools": 2,
+      "journey": "NOT RUN",
+      "ms": 11774,
+      "model_search": true,
+      "model_info": {
+        "provider": "groq",
+        "model": "openai/gpt-oss-20b"
+      }
     },
     {
       "id": 28,
@@ -359,10 +473,14 @@
         "D2039",
         "D2498"
       ],
-      "tools": 14,
-      "journey": "PASS",
-      "ms": 11500,
-      "model_search": false
+      "tools": 2,
+      "journey": "NOT RUN",
+      "ms": 2346,
+      "model_search": true,
+      "model_info": {
+        "provider": "groq",
+        "model": "openai/gpt-oss-120b"
+      }
     },
     {
       "id": 29,
@@ -371,8 +489,12 @@
       "choices": [],
       "tools": 2,
       "journey": "NOT RUN",
-      "ms": 1641,
-      "model_search": false
+      "ms": 9523,
+      "model_search": true,
+      "model_info": {
+        "provider": "groq",
+        "model": "qwen/qwen3.8-27b"
+      }
     },
     {
       "id": 30,
@@ -385,10 +507,14 @@
         "D2238",
         "D2830"
       ],
-      "tools": 14,
-      "journey": "PASS",
-      "ms": 11359,
-      "model_search": false
+      "tools": 2,
+      "journey": "NOT RUN",
+      "ms": 5688,
+      "model_search": true,
+      "model_info": {
+        "provider": "groq",
+        "model": "qwen/qwen3.8-27b"
+      }
     },
     {
       "id": 31,
@@ -397,8 +523,12 @@
       "choices": [],
       "tools": 2,
       "journey": "NOT RUN",
-      "ms": 1640,
-      "model_search": false
+      "ms": 8193,
+      "model_search": true,
+      "model_info": {
+        "provider": "groq",
+        "model": "openai/gpt-oss-20b"
+      }
     },
     {
       "id": 32,
@@ -407,18 +537,32 @@
       "choices": [],
       "tools": 1,
       "journey": "NOT RUN",
-      "ms": 922,
-      "model_search": false
+      "ms": 2451,
+      "model_search": true,
+      "model_info": {
+        "provider": "groq",
+        "model": "openai/gpt-oss-120b"
+      }
     },
     {
       "id": 33,
-      "status": "REVIEW",
+      "status": "PASS",
       "failures": [],
-      "choices": [],
+      "choices": [
+        "D1865",
+        "D0661",
+        "D0063",
+        "D1264",
+        "D1873"
+      ],
       "tools": 2,
       "journey": "NOT RUN",
-      "ms": 1641,
-      "model_search": false
+      "ms": 8657,
+      "model_search": true,
+      "model_info": {
+        "provider": "groq",
+        "model": "openai/gpt-oss-20b"
+      }
     },
     {
       "id": 34,
@@ -427,8 +571,12 @@
       "choices": [],
       "tools": 2,
       "journey": "NOT RUN",
-      "ms": 1438,
-      "model_search": false
+      "ms": 5528,
+      "model_search": true,
+      "model_info": {
+        "provider": "groq",
+        "model": "qwen/qwen3.8-27b"
+      }
     },
     {
       "id": 35,
@@ -441,10 +589,14 @@
         "D1472",
         "D0701"
       ],
-      "tools": 14,
-      "journey": "PASS",
-      "ms": 12500,
-      "model_search": false
+      "tools": 2,
+      "journey": "NOT RUN",
+      "ms": 9120,
+      "model_search": true,
+      "model_info": {
+        "provider": "groq",
+        "model": "openai/gpt-oss-20b"
+      }
     },
     {
       "id": 36,
@@ -457,10 +609,14 @@
         "D0277",
         "D1485"
       ],
-      "tools": 12,
-      "journey": "PASS",
-      "ms": 10062,
-      "model_search": false
+      "tools": 2,
+      "journey": "NOT RUN",
+      "ms": 5862,
+      "model_search": true,
+      "model_info": {
+        "provider": "groq",
+        "model": "qwen/qwen3.8-27b"
+      }
     },
     {
       "id": 37,
@@ -473,10 +629,14 @@
         "D2556",
         "D2106"
       ],
-      "tools": 14,
-      "journey": "PASS",
-      "ms": 12157,
-      "model_search": false
+      "tools": 2,
+      "journey": "NOT RUN",
+      "ms": 9829,
+      "model_search": true,
+      "model_info": {
+        "provider": "groq",
+        "model": "openai/gpt-oss-20b"
+      }
     },
     {
       "id": 38,
@@ -485,8 +645,12 @@
       "choices": [],
       "tools": 2,
       "journey": "NOT RUN",
-      "ms": 1406,
-      "model_search": false
+      "ms": 2046,
+      "model_search": true,
+      "model_info": {
+        "provider": "groq",
+        "model": "openai/gpt-oss-120b"
+      }
     },
     {
       "id": 39,
@@ -495,18 +659,26 @@
       "choices": [],
       "tools": 1,
       "journey": "NOT RUN",
-      "ms": 672,
-      "model_search": false
+      "ms": 4305,
+      "model_search": true,
+      "model_info": {
+        "provider": "groq",
+        "model": "openai/gpt-oss-120b"
+      }
     },
     {
       "id": 40,
       "status": "REVIEW",
       "failures": [],
       "choices": [],
-      "tools": 2,
+      "tools": 1,
       "journey": "NOT RUN",
-      "ms": 2610,
-      "model_search": false
+      "ms": 4376,
+      "model_search": true,
+      "model_info": {
+        "provider": "groq",
+        "model": "openai/gpt-oss-120b"
+      }
     }
   ]
 }
