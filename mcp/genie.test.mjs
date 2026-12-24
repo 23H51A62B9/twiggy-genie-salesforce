@@ -115,3 +115,53 @@ test('LLM tool-calling loop persists state across serverless instances, blocks u
   const r3=await instance2('Bearer '+'b'.repeat(64),'What is the second option?',()=>{},r1.thread)
   assert.doesNotMatch(r3.text,/Gulab Jamun/)
 })
+
+test('topic and city switches drop stale search filters while keeping chat allergen exclusions and formatting clean text',async()=>{
+  const origin='https://localhost'
+  const secret='test-signing-secret-topic-switch'
+  let city='Hyderabad'
+  const observedSnapshots=[]
+  const handler=createTwiggyHandler(origin,async req=>{
+    const name=req.url.split('/').pop()
+    if(name==='profile') return Response.json({city,diet:'veg',allergens:[]})
+    if(name==='history') return Response.json({orders:[]})
+    if(name==='view_cart') return Response.json({version:1,restaurantId:null,items:[],total:0})
+    if(name==='search_restaurants') return Response.json({restaurants:[
+      {id:'R023',name:'Chaat Point 23',city,cuisine:'Desserts',is_open:true,rating:4.5,price_band:1,matchingDishes:[
+        {id:'D0554',restaurant_id:'R023',name:'Rasmalai',veg_type:'veg',jain_friendly:true,spice_level:0,allergens:['dairy','tree_nut'],price:126,rating:4.6,etaMinutes:18}
+      ]}
+    ]})
+    throw Error('unexpected '+name)
+  })
+  let step=0
+  const plan=async messages=>{
+    step++
+    observedSnapshots.push(JSON.parse(messages[1].content).state)
+    if(step===1) return {provider:'groq',model:'openai/gpt-oss-120b',message:{role:'assistant',tool_calls:[
+      {id:'s1',type:'function',function:{name:'search_restaurants',arguments:'{"query":"chicken biryani","filters":{"minSpice":3,"maxPrice":350}}'}}
+    ]}}
+    if(step===2) return {provider:'groq',model:'openai/gpt-oss-120b',message:{role:'assistant',content:'**Option 1** veg_type jain_friendly tree_nut'}}
+    if(step===3) return {provider:'groq',model:'openai/gpt-oss-120b',message:{role:'assistant',tool_calls:[
+      {id:'s2',type:'function',function:{name:'search_restaurants',arguments:'{"query":"","filters":{"cuisine":"Desserts"}}'}}
+    ]}}
+    return {provider:'groq',model:'openai/gpt-oss-120b',message:{role:'assistant',content:'1. **Rasmalai** — Rs 126 (veg_type: veg, jain_friendly, tree_nut)'}}
+  }
+  plan.kind='agent'
+  plan.schemas=[]
+  const chat=genie(handler,origin,plan,{stateSecret:secret,weather:async()=>({city:'Pune',tempC:24,condition:'pleasant',label:'Pleasant',idea:'Fresh meal'})})
+  const auth='Bearer '+'d'.repeat(64)
+  const r1=await chat(auth,'spicy chicken biryani without peanuts',()=>{})
+  assert.doesNotMatch(r1.text,/\*\*/)
+  assert.doesNotMatch(r1.text,/\bveg_type\b|\bjain_friendly\b|\btree_nut\b/)
+  assert.match(r1.text,/Jain-friendly/)
+  assert.match(r1.text,/tree nut/)
+
+  // Simulate user switching city from Hyderabad to Pune
+  city='Pune'
+  const r2=await chat(auth,'pune mei kuch veg desert dhikhavo',()=>{},r1.thread)
+  const snapAfterSwitch=observedSnapshots[2]
+  assert.deepEqual(snapAfterSwitch.activeFilters,{excludeAllergens:['peanut']})
+  assert.equal(snapAfterSwitch.weather.city,'Pune')
+  assert.doesNotMatch(r2.text,/\*\*/)
+  assert.match(r2.text,/Rasmalai/)
+})

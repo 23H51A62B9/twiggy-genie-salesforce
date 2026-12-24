@@ -17,6 +17,7 @@ global with sharing class TwiggyApi {
         public Integer budget;
     }
     private class BadRequestException extends Exception {}
+    private class DuplicateAccountException extends Exception {}
     private class MissingSessionException extends Exception {}
     private class UnknownRouteException extends Exception {}
 
@@ -39,6 +40,8 @@ global with sharing class TwiggyApi {
             Database.rollback(checkpoint);
             if (ex instanceof MissingSessionException) {
                 fail(401,'UNAUTHORIZED');
+            } else if (ex instanceof DuplicateAccountException) {
+                fail(409,'EMAIL_ALREADY_EXISTS');
             } else if (ex instanceof UnknownRouteException) {
                 fail(404,'NOT_FOUND');
             } else if (ex instanceof TwiggyCatalog.UnavailableException) {
@@ -202,7 +205,7 @@ global with sharing class TwiggyApi {
             try {
                 insert as user owner;
             } catch (DmlException ex) {
-                if (ex.getDmlStatusCode(0) == 'DUPLICATE_VALUE') throw new BadRequestException();
+                if (ex.getDmlStatusCode(0) == 'DUPLICATE_VALUE') throw new DuplicateAccountException();
                 throw ex;
             }
         } else {

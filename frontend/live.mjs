@@ -5,6 +5,7 @@ import {assets} from './server.mjs'
 import {binding,config} from '../mcp/salesforce.mjs'
 import {createTwiggyHandler} from '../mcp/streamable.mjs'
 import {genie,planner} from '../mcp/genie.mjs'
+import {getCityWeather} from '../mcp/weather.mjs'
 import {pathToFileURL} from 'node:url'
 export function application(origin,salesforce,plan){
 const handler=createTwiggyHandler(origin,salesforce)
@@ -49,6 +50,19 @@ return async(req,res)=>{
     const chatCookie=(value,age)=>res.appendHeader('set-cookie','__Host-twiggy-chat='+value+'; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age='+age)
     const readChatCookie=()=>/(?:^|; *)__Host-twiggy-chat=([A-Za-z0-9._-]+)(?:;|$)/.exec(req.headers.cookie??'')?.[1]
     const request=new Request(origin+req.url,{method:'POST',headers,body:Readable.toWeb(req),duplex:'half'})
+    if(req.url==='/api/weather'){
+      if(!/^application\/json(?:;|$)/i.test(headers.get('content-type')??'')) throw Error()
+      let size=0
+      const chunks=[]
+      for await(const part of request.body){
+        if((size+=part.length)>1024) throw Error()
+        chunks.push(part)
+      }
+      const {city}=JSON.parse(Buffer.concat(chunks).toString())
+      const weather=typeof city==='string'?await getCityWeather(city):null
+      res.setHeader('content-type','application/json')
+      return res.end(JSON.stringify(weather?{available:true,...weather}:{available:false}))
+    }
     if(req.url==='/api/genie'){
       const auth=headers.get('authorization')
       if(!/^Bearer [a-f0-9]{64}$/.test(auth??'')){res.writeHead(401);return res.end()}
@@ -77,6 +91,8 @@ return async(req,res)=>{
     }
     const response=await handler(request)
     if(browser && (response.status===401 || (req.url==='/api/logout' && response.ok))){cookie('',0);chatCookie('',0)}
+    // Clear stale chat memory cookie whenever the browser mutates cart or profile outside /api/genie
+    if(browser && response.ok && (req.url==='/api/tools/add_to_cart' || req.url==='/api/profile/update')) chatCookie('',0)
     if(response.ok && (req.url==='/api/eval/token' || (browser && ['/api/login','/api/signup'].includes(req.url)))){
       const {token,expiresAt}=await response.json()
       if(browser)cookie(token,Math.max(0,Math.floor((Date.parse(expiresAt)-Date.now())/1000)))

@@ -176,3 +176,12 @@ test('loopback server serves only intended assets and blocks unrelated paths',as
     await res.text()
   }
 })
+test('signup surfaces 409 EMAIL_ALREADY_EXISTS clearly without leaking internals',async()=>{
+  const session=createSession(async path=>{
+    if(path==='/api/signup') return new Response(JSON.stringify({error:'EMAIL_ALREADY_EXISTS'}),{status:409})
+    if(path==='/api/weather') return Response.json({available:true,city:'Pune',tempC:24,label:'Pleasant',idea:'Fresh meal'})
+    throw Error('unexpected '+path)
+  })
+  await assert.rejects(session.call('signup',{}),/already exists/i)
+  assert.equal((await session.call('weather',{city:'Pune'})).tempC,24)
+})

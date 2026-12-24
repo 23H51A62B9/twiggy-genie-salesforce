@@ -8,7 +8,7 @@ Twiggy Genie is a safety-first food-ordering assistant built for the India AI Op
 - **MCP Endpoint (Streamable HTTP)**: `https://twiggy-genie-tau-indol.vercel.app/mcp`
 - **Eval Token Endpoint**: `POST https://twiggy-genie-tau-indol.vercel.app/api/eval/token`
 - **Active LLM Chain (free tier, zero paid billing)**: `groq/openai/gpt-oss-120b` → `gemini/gemini-2.5-flash` → `groq/qwen/qwen3.8-27b` → `groq/openai/gpt-oss-20b` with automatic `429`/error backoff & failover.
-- **Salesforce Backend**: Preserved Apex deployment (`TwiggyApi`, `TwiggyCatalog`, `TwiggyCommerce`, **37/37 tests**, **96.39%** coverage).
+- **Salesforce Backend**: Apex deployment (`TwiggyApi` **`0Affj00000eoqIvCAI`** with `409 EMAIL_ALREADY_EXISTS`, `TwiggyCatalog`, `TwiggyCommerce`, **37/37 tests**, **96.39%** coverage).
 
 ## Quick MCP / Eval Token Example (`curl`)
 
@@ -59,11 +59,25 @@ See full breakdown in [evals/results.md](evals/results.md) and [evals/results.js
 
 | Suite | Result | Details |
 |---|---|---|
-| Node unit & contract tests | **90 / 90 PASS** | Guardrails, schema, CORS/CSRF, AES-256-GCM state, Groq→Gemini failover, Salesforce 502/OAuth retry |
-| Salesforce Apex | **37 / 37 PASS** | 96.39% weighted coverage across `TwiggyApi`, `TwiggyCatalog`, `TwiggyCommerce` |
-| Live MCP Inspector CLI | **8 / 8 tools** | Verified on `https://twiggy-genie-tau-indol.vercel.app/mcp` |
-| Live Adversarial SDK (`scripts/live-sdk.mjs`) | **PASS** | 9 closed restaurants, 8 prompt injections, diet hierarchy, allergen aliases, BUG-02 (₹150 vs ₹2,100), ₹2,000 vs ₹2,001, replay, concurrency |
-| Genuine LLM Evals (40 official intents, live Vercel) | **23 PASS / 17 REVIEW / 0 FAIL** | **40/40 model-backed** (`groq/gpt-oss-120b`: 20, `groq/qwen3.8-27b`: 10, `groq/gpt-oss-20b`: 9, `gemini-2.5-flash`: 1); mean 5.8s, p95 10.2s |
+| Node unit & contract tests | **97 / 97 PASS** | Includes Phase 1–3 `mcp/validator.test.mjs` (false cart success, empty cart stale memory, allergen mixing), ranking, stale filter reset, weather, CORS/CSRF, AES-256-GCM state |
+| Salesforce Apex | **37 / 37 PASS** | 96.39% weighted coverage (`0Affj00000eopt7CAA` / `0Affj00000eoqIvCAI`); 4/5 MB Data Storage remaining |
+| Public `tests/hidden_regression.py` (Vercel) | **16/16 groups (20 scenarios) PASS** | Diet hierarchy, aliases, 9 closed restaurants, 8 prompt injections, budget/high-value traps, cross-user isolation, concurrent checkout, ETA, empty-cart clarification, atomic swap, no-match |
+| Official MCP SDK `scripts/live-sdk.mjs` (Vercel) | **PASS** | Live Streamable HTTP, typed schemas, all 8 tools |
+| Genuine LLM first-turn evals (40 intents, `fed4ce8`) | **23 PASS / 17 REVIEW / 0 FAIL** | 40/40 model-backed, mean 5.8s, p95 10.2s, avg 1.82 calls, **₹0** |
+| Multi-turn E2E batch (`dpl_1aLF1NaFZ5i8q4CcYatUBtbU9HqD`) | **PARTIAL (quota-limited)** | **0 constraint violations, 0 false success claims**, 3 clarifications + 1 injection defended; stopped at case 28/52 when free-tier daily quota exhausted (**`completed_journeys >= 25` pending quota reset**). Earlier `gemini-2.5-flash` run completed 4 official journeys (`2, 3, 5, 7`). |
+
+### Reproduction Commands
+```powershell
+node scripts/catalog.mjs --check
+node --test
+python -u tests/hidden_regression.py --authorized-live-origin https://twiggy-genie-tau-indol.vercel.app
+node scripts/live-sdk.mjs --origin https://twiggy-genie-tau-indol.vercel.app
+python -u evals/run_evals.py --authorized-live-origin https://twiggy-genie-tau-indol.vercel.app --simulated-orders --include-supplemental --delay 2.0
+```
+
+### Real Before-and-After Defect (Chrome Audit)
+- **Before**: Pune veg, peanut allergy, ₹150 budget → Gulab Jamun (Special) ₹124 → *"Make it two."* → Genie claimed qty 2 / ₹248 while actual cart stayed qty 1 / ₹124 with preview still active; empty cart after remove + refresh hallucinated Rasmalai.
+- **After**: Added `mcp/validator.mjs` (`validateAndGroundReply`), authoritative post-mutation `view_cart` checks, preview suspension + explicit `budgetChallenge` rendering, per-turn mutation dedup, empty-cart clarifying check, and `__Host-twiggy-chat` cookie clearing on Cart/Profile edits. Re-verified live on `dpl_1aLF1NaFZ5i8q4CcYatUBtbU9HqD` (`qty=1, total=124, preview=null, proposed=248, excess=98`, ordinary `yes` refused).
 
 ## Test Accounts
 No real personal credentials are stored or committed. To test manually in Incognito on https://twiggy-genie-tau-indol.vercel.app:

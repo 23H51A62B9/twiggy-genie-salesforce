@@ -214,6 +214,21 @@ for(const type of ['','South Indian','North Indian','Chinese','Street Food','Des
 $('#city').onchange=search
 $('#search').onsubmit=e=>{e.preventDefault();search()}
 $('#search input').oninput=()=>{if(!live) search()}
+async function loadWeatherIdea(city){
+  if(!client.connected||!city) return
+  try{
+    const w=await client.call('weather',{city})
+    if(!w?.available||!w.idea) return
+    const existing=document.querySelector('#weatherIdea')
+    if(existing) existing.remove()
+    const chip=action(w.label+' '+w.tempC+'°C · '+w.idea,()=>{
+      $('textarea').value=w.idea+' in '+city
+      $('textarea').focus()
+    })
+    chip.id='weatherIdea'
+    $('#ideas').append(chip)
+  }catch{}
+}
 async function start(){
   put($('#results'),'Loading…')
   if(live){
@@ -236,6 +251,7 @@ async function start(){
       fields.budget.value=p.budget??''
       for(const box of all('#allergies input')) box.checked=p.allergens.length?p.allergens.includes(box.value):box.value==='none'
       put($('#results'),'Search to browse '+p.city)
+      loadWeatherIdea(p.city)
       setTimeout(()=>request('view_cart',{},showCart),0)
     })
   }
@@ -310,7 +326,24 @@ $('#chat').onsubmit=e=>{
     if(!reply.preview)box.focus()
     // Only structured adapter results can populate checkout.
     if(reply.cart) showCart(reply.cart)
-    if(reply.preview && reply.cart) review(reply.preview)
+    if(reply.budgetChallenge){
+      resetPreview()
+      const w=reply.budgetChallenge
+      message(budgetMessage(w))
+      if(w.code==='BUDGET_APPROVAL_REQUIRED' && w.budget_approval_id){
+        const btn=action('Approve ₹'+w.proposed_total+' for this cart only',()=>{
+          if(busy) return
+          btn.disabled=true
+          request('genie',{thread,text:'approve budget'},approved=>{
+            thread=approved.thread
+            $('#turns').append(node('p','Genie · '+approved.text))
+            if(approved.cart) showCart(approved.cart)
+            if(approved.preview && approved.cart) review(approved.preview)
+          })
+        })
+        $('#notice').append(btn)
+      }
+    } else if(reply.preview && reply.cart) review(reply.preview)
     if(reply.order) showOrder(reply.order)
     if(checked('#tts') && globalThis.speechSynthesis){
       speechSynthesis.cancel()
@@ -468,9 +501,12 @@ $('#cancel').onclick=()=>{
 }
 function dishCard(d,r){
   const row=node('article','')
+  const ratings=[d.rating!=null?'Dish ★ '+d.rating:null,r?.rating!=null?'Place ★ '+r.rating:null].filter(Boolean).join(' · ')
+  const allergens=(d.allergens?.length?d.allergens.map(a=>String(a).replaceAll('_',' ')).join(', '):'none listed')
+  const dietLabel=d.veg_type==='nonveg'?'Non-veg':d.veg_type==='egg'?'Egg':'Veg'
   row.append(node('strong',d.name+' · '+money(d.price)),
-    node('p',r.name+' · '+r.cuisine+' · ★ '+d.rating+' · '+d.veg_type+(d.jain_friendly?' · Jain':'')+' · Spice '+d.spice_level+'/5'+(d.etaMinutes!=null?' · ~'+d.etaMinutes+' min':'')),
-    node('small','Listed allergens: '+(d.allergens?.join(', ')||'none listed')),
+    node('p',[r?.name,r?.cuisine,ratings,dietLabel,d.jain_friendly?'Jain-friendly':null,'Spice '+d.spice_level+'/5',d.etaMinutes!=null?'~'+d.etaMinutes+' min':null].filter(Boolean).join(' · ')),
+    node('small','Listed allergens: '+allergens),
     action('Add '+d.name,()=>request('add_to_cart',{dishId:d.id,restaurantId:r.id,quantity:1},showCart)))
   return row
 }
@@ -558,16 +594,35 @@ if(client.connected){
     $('#tts').onchange=()=>{if(!checked('#tts')) speechSynthesis.cancel()}
   }
   request('profile',{},signedIn)
+  const pushedStatuses=new Map()
+  function pushOrderUpdateToChat(result){
+    if(!result?.orderId||!result.status) return
+    const prev=pushedStatuses.get(result.orderId)
+    pushedStatuses.set(result.orderId,result.status)
+    if(!prev||prev===result.status) return
+    const eta=result.cart?.etaMinutes!=null?' · ETA ~'+result.cart.etaMinutes+' min':''
+    const update=node('p','Live order update · '+result.orderId+' moved from '+prev+' to '+result.status+eta)
+    update.className='status-update'
+    $('#turns').append(update)
+    $('#turns').scrollTop=$('#turns').scrollHeight
+    if(checked('#tts')&&globalThis.speechSynthesis){
+      const spoken=new SpeechSynthesisUtterance('Order update: your order is now '+result.status.replaceAll('_',' '))
+      spoken.lang='en-IN'
+      speechSynthesis.speak(spoken)
+    }
+  }
   function refreshTrackedOrder(){
-    if(!live||busy||document.hidden||$('#Orders').hidden||!order||checked('#cancelCheck'))return
+    if(!live||busy||document.hidden||!order||checked('#cancelCheck'))return
     if(['DELIVERED','CANCELLED'].includes(order.status))return
     const selected=order.orderId
+    if(!pushedStatuses.has(selected)) pushedStatuses.set(selected,order.status)
     request('track_order',{orderId:selected},result=>{
       if(order?.orderId!==selected)return
+      pushOrderUpdateToChat(result)
       showOrder(result)
       if(result.status==='DELIVERED')setTimeout(loadOrders,0)
     })
   }
   document.addEventListener('visibilitychange',refreshTrackedOrder)
-  setInterval(refreshTrackedOrder,30000)
+  setInterval(refreshTrackedOrder,20000)
 }else start()

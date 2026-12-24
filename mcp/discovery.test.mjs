@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {genie} from './genie.mjs'
-import {discovery} from './discovery.mjs'
+import {discovery,rank} from './discovery.mjs'
 import {catalog} from '../frontend/server.mjs'
 import {createTwiggyHandler} from './streamable.mts'
 const rows=await catalog(), r=rows.find(r=>r.id==='R023')
@@ -120,4 +120,19 @@ test('cancellation requires a distinct current request',async()=>{
   await ask('confirm cancellation')
   await ask('confirm cancellation')
   assert.equal(cancellations,1)
+})
+
+test('rank places exact and phrase dish-name matches ahead of higher-rated generic dishes',()=>{
+  const restaurants=[
+    {id:'R010',name:'Royal Biryani',cuisine:'Biryani',is_open:true,rating:4.9,matchingDishes:[
+      {id:'D0001',restaurant_id:'R010',name:'Veg Dum Biryani',price:220,rating:4.9,allergens:[]},
+      {id:'D0002',restaurant_id:'R010',name:'Paneer Biryani',price:260,rating:4.8,allergens:['dairy']},
+      {id:'D0003',restaurant_id:'R010',name:'Hyderabadi Chicken Biryani',price:290,rating:4.2,allergens:[]},
+      {id:'D0004',restaurant_id:'R010',name:'Chicken Biryani',price:250,rating:4.0,allergens:[]},
+    ]}
+  ]
+  const ranked=rank(restaurants,'rating',{restaurantId:null},0,'chicken biryani')
+  assert.equal(ranked[0].name,'Chicken Biryani')
+  assert.equal(ranked[1].name,'Hyderabadi Chicken Biryani')
+  assert.equal(ranked[2].name,'Veg Dum Biryani')
 })

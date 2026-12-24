@@ -31,7 +31,20 @@ export function discovery(input,prior={},limit){
   const quantity=/for two/i.test(input)?2:Number(input.match(/^(?:order|get|add) (\d+)\b/i)?.[1]??1)
   return {query:query??(restriction?prior.query:'')??'',filters,sort,quantity:restriction&&prior.quantity?prior.quantity:quantity}
 }
-export function rank(restaurants,sort,cart,offset=0){
+function normalizeMatch(s){
+  return String(s??'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim()
+}
+export function dishMatchScore(dishName,query){
+  const q=normalizeMatch(query)
+  if(!q) return 0
+  const name=normalizeMatch(dishName)
+  if(name===q) return 3
+  if(name.includes(q)) return 2
+  const tokens=q.split(' ').filter(Boolean)
+  if(tokens.length>1 && tokens.every(t=>name.includes(t))) return 1
+  return 0
+}
+export function rank(restaurants,sort,cart,offset=0,query=''){
   const options=[]
   for(const r of restaurants){
     if(!r.is_open || (cart.restaurantId && cart.restaurantId!==r.id))continue
@@ -41,5 +54,12 @@ export function rank(restaurants,sort,cart,offset=0){
     }
   }
   const score=d=>sort==='rating'?-(d.rating??0):d[sort]??Infinity
-  return options.sort((a,b)=>score(a)-score(b)||b.rating-a.rating||a.price-b.price||a.id.localeCompare(b.id)).slice(offset,offset+5)
+  const q=normalizeMatch(query)
+  return options.sort((a,b)=>{
+    if(q){
+      const ma=dishMatchScore(a.name,q), mb=dishMatchScore(b.name,q)
+      if(ma!==mb) return mb-ma
+    }
+    return score(a)-score(b)||b.rating-a.rating||a.price-b.price||a.id.localeCompare(b.id)
+  }).slice(offset,offset+5)
 }

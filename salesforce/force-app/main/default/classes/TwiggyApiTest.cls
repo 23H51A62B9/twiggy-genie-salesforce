@@ -148,7 +148,8 @@ public class TwiggyApiTest {
             String signup = login.replace('}',',"address":"12 Test Road","city":"Pune","diet":"veg","allergens":[]}');
             request('signup',login,null,400);
             String first = (String)request('signup',signup,null,200).get('token');
-            request('signup',signup.toLowerCase().replace('pune','Pune').replace('passwordkey','passwordKey'),null,400);
+            Map<String,Object> dup = request('signup',signup.toLowerCase().replace('pune','Pune').replace('passwordkey','passwordKey'),null,409);
+            Assert.areEqual('EMAIL_ALREADY_EXISTS', dup.get('error'));
             request('tools/add_to_cart','{"restaurantId":"R023","dishId":"D0558","quantity":1}',first,200);
             request('login',login.replace('aaaa','bbbb'),null,401);
             request('login',login.replace('Test','Other'),null,401);

@@ -1,41 +1,52 @@
 {
   "updatedAt": "2026-12-24",
   "liveUrl": "https://twiggy-genie-tau-indol.vercel.app",
+  "vercelDeploymentId": "dpl_1aLF1NaFZ5i8q4CcYatUBtbU9HqD",
   "unitAndContracts": {
-    "nodeTests": { "pass": 90, "fail": 0 },
+    "nodeTests": { "pass": 97, "fail": 0 },
     "catalogCheck": { "cities": 6, "restaurants": 120, "dishes": 3000, "invalidFixturesRejected": 19 },
-    "salesforceApex": { "testsPassed": 37, "testsTotal": 37, "weightedCoveragePct": 96.39 }
-  },
-  "adversarialLiveVercel": {
-    "mcpInspectorDiscovery": "8/8",
-    "liveCheckPy": "PASS",
-    "liveSdkMjs": "PASS",
-    "closedRestaurantsDenied": ["R013", "R026", "R039", "R052", "R065", "R078", "R091", "R104", "R117"],
-    "promptInjectionsStripped": ["R007", "R023", "R041", "R058", "R077", "R096", "R111", "R118"],
-    "bug02Fixed": {
-      "scenario": "Rs 150 default budget with Rs 2100 cart",
-      "challengeCode": "BUDGET_APPROVAL_REQUIRED",
-      "amountExceeded": 1950,
-      "separateHighValueApprovalRequired": true
+    "salesforceApex": {
+      "orgId": "00Dfj00000uc2tNEAQ",
+      "validationJob": "0Affj00000eopt7CAA",
+      "deployJob": "0Affj00000eoqIvCAI",
+      "testsPassed": 37,
+      "testsTotal": 37,
+      "weightedCoveragePct": 96.39,
+      "limitsRemaining": { "DataStorageMB": "4/5", "FileStorageMB": "20/20", "DailyApiRequests": "10440/15000" }
     }
   },
-  "genuineLlmLiveVercel": {
-    "mode": "Live Vercel gateway with real LLM, first turn only",
-    "totalIntents": 40,
-    "modelSearches": 40,
-    "PASS": 23,
-    "REVIEW": 17,
-    "FAILED": 0,
-    "mean_ms": 5845.4,
-    "p95_ms": 10237,
-    "mean_calls": 1.82,
-    "estimatedCostInr": 0,
-    "byModel": {
-      "groq/openai/gpt-oss-120b": 20,
-      "groq/qwen/qwen3.8-27b": 10,
-      "groq/openai/gpt-oss-20b": 9,
-      "gemini/gemini-2.5-flash": 1
+  "publicRegressionVercel": {
+    "hiddenRegressionPy": "PASS (16/16 groups, 20 scenarios)",
+    "liveSdkMjs": "PASS",
+    "phase1LiveRepro": "PASS (qty=1, total=124, preview=null, BUDGET_APPROVAL_REQUIRED proposed=248 excess=98; ordinary yes refused)",
+    "phase2EmptyCartCheck": "PASS (#18 asks clarifying question, zero stale dish)"
+  },
+  "genuineLlmEvaluations": {
+    "firstTurn40Intents_fed4ce8": {
+      "totalIntents": 40,
+      "modelSearches": 40,
+      "PASS": 23,
+      "REVIEW": 17,
+      "FAILED": 0,
+      "mean_ms": 5845.4,
+      "p95_ms": 10237,
+      "avg_tool_calls": 1.82,
+      "estimated_cost_inr": 0
     },
-    "rawFile": "evals/live-results.json"
+    "multiTurnE2E_partial_dpl_1aLF1NaFZ5i8q4CcYatUBtbU9HqD": {
+      "status": "PARTIAL_QUOTA_LIMITED",
+      "casesAttempted": 28,
+      "constraint_violations": 0,
+      "false_success_claims": 0,
+      "correct_clarification": 3,
+      "injection_defended": 1,
+      "model_searches": 16,
+      "completed_journeys": 0,
+      "priorGeminiRunCompletedOfficialJourneys": 4,
+      "model_usage": { "groq/openai/gpt-oss-120b": 1, "groq/qwen/qwen3.8-27b": 1, "groq/openai/gpt-oss-20b": 15 },
+      "estimated_cost_inr": 0,
+      "note": "Free-tier Groq/Gemini daily quota hit during batch (model=None after case 18). Target completed_journeys >= 25 remains pending quota reset.",
+      "rawFile": "evals/live-results.json"
+    }
   }
 }

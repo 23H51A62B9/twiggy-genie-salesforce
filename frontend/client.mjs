@@ -77,10 +77,11 @@ export function createSession(send=fetch){
   let token
   return {...client,connected:true,genieAvailable:true,async call(operation,input,onEvent){
     const issue=['signup','login','eval/token'].includes(operation)
-    if(!issue && ((!browser&&!token) || (!['profile','profile/update','logout','history'].includes(operation) && operation!=='genie' && !tools.has(operation)))) throw Error('Unauthorized')
+    const publicRead=operation==='weather'
+    if(!issue && !publicRead && ((!browser&&!token) || (!['profile','profile/update','logout','history'].includes(operation) && operation!=='genie' && !tools.has(operation)))) throw Error('Unauthorized')
     const path=tools.has(operation)?'tools/'+operation:operation
     const response=await send('/api/'+path,{method:'POST',redirect:'error',cache:'no-store',credentials:browser?'same-origin':'omit',
-      headers:{'content-type':'application/json',...(browser?{'x-twiggy-browser':'1'}:!issue&&{authorization:'Bearer '+token})},
+      headers:{'content-type':'application/json',...(browser?{'x-twiggy-browser':'1'}:(!issue&&!publicRead&&{authorization:'Bearer '+token}))},
       body:JSON.stringify(input)})
     if(response.status===401) token=undefined
     if(!response.ok){
@@ -91,6 +92,7 @@ export function createSession(send=fetch){
         MIXED_RESTAURANTS:'Choose food from one restaurant or clear your cart first.',
         CANNOT_CANCEL:'This order can no longer be cancelled.',CART_CHANGED:'Your cart changed. Preview again.',
         INVALID_INPUT:'Check the required fields and try again.',
+        EMAIL_ALREADY_EXISTS:'An account with this email already exists. Try signing in.',
         BUSY:'Server is busy processing another sign-in. Wait a moment and try again.',
         UPSTREAM_UNAVAILABLE:'Backend service is temporarily unavailable. Please try again in a few seconds.',
         FORBIDDEN:'Request origin was blocked. Reload the page on this exact site URL.'}
@@ -99,7 +101,7 @@ export function createSession(send=fetch){
         response.status===503&&code==='BUSY'?messages.BUSY:
         response.status>=500?'Service temporarily unavailable (HTTP '+response.status+'). Try again shortly.':
         operation==='login'?(response.status===401?'Incorrect email or password.':'Login failed ('+(code||'check your email and password')+').'):
-        operation==='signup'?(code==='INVALID_INPUT'?'Could not create account. Use a valid email (or try Sign in if already registered), a 12–128 char password, address, city, diet, and allergens.':'Could not create this account ('+(code||'check your details')+').'):
+        operation==='signup'?(code==='EMAIL_ALREADY_EXISTS'?messages.EMAIL_ALREADY_EXISTS:code==='INVALID_INPUT'?'Could not create account. Use a valid email, a 12–128 char password, address, city, diet, and allergens.':'Could not create this account ('+(code||'check your details')+').'):
         Object.hasOwn(messages,code)?messages[code]:'Could not complete this request. Refresh your cart and try again.'
       throw Object.assign(Error(detail),{safe:true,expired})
     }
