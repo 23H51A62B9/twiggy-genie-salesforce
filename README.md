@@ -2,7 +2,7 @@
 
 Twiggy helps diners choose from the India AI Open catalogue, refine a meal and check a simulated order before committing. Salesforce owns prices, eligibility, carts and orders. No payment or real delivery occurs.
 
-**Submission status** — Local implementation under verification. There is no verified public application or public MCP URL. The deployed Apex classes still match the pre-change checkpoint. Do not use this branch for a live demonstration until the new metadata passes validation and is deployed with approval.
+**Submission status** — The six changed Apex classes are deployed to TwiggyGenie. [Live verification](docs/LIVE_VERIFICATION.md) covers the loopback browser, Salesforce, SDK and deterministic Genie. The genuine model, public application and public MCP endpoint remain unverified.
 
 ## Run locally
 
@@ -11,7 +11,7 @@ Use Node 24, the locked official MCP SDK, Python 3.12 and the Salesforce CLI. Th
 1. Run `node scripts/catalog.mjs --check` and `node --test`. Use `node scripts/catalog.mjs --build` only to regenerate the six city resources from the supplied dataset.
 2. Run `node frontend/server.mjs` and open [offline Discover](http://127.0.0.1:4173). This is unfiltered reference data. Ordering is disabled.
 3. For connected mode use a trusted local certificate for 127.0.0.1 in .local-twiggy.pem with its ignored .local-twiggy.key. Copy the example settings to a private .env only if one does not exist. Set SF_CLIENT_ID and SF_CLIENT_SECRET locally. Keep the pinned Salesforce endpoints. Supply the existing dedicated integration principal with the Twiggy_Integration permission set. Never expose keys to browser code.
-4. After authorized Salesforce validation and deployment, run `npm start` and open [local HTTPS](https://127.0.0.1:4443). Register with synthetic data. Select a diet and explicit exclusions or none. Location is optional. The browser restores an unexpired session. Use Sign out under Profile.
+4. For the validated deployment, run `npm start` and open [local HTTPS](https://127.0.0.1:4443). Register with synthetic data. Select a diet and explicit exclusions or none. Location is optional. The browser restores an unexpired session. Use Sign out under Profile.
 5. Ask for a mild dinner or a vegetarian dessert under ₹150 in Pune. Refine by allergen, choose an option by position, edit the quantity and preview. A budget exception is separate from order approval. The simulator accepts cancellation only during PLACED.
 
 ## Interfaces

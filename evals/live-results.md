@@ -1,0 +1,48 @@
+# Live gateway with simulated order attempts
+
+{'PASS': 22, 'REVIEW': 18, 'FAILED': 0, 'completed_journeys': 16, 'model_searches': 0, 'estimated_cost_inr': None, 'mean_ms': 5144.23, 'p95_ms': 12157, 'mean_calls': 6.38}
+
+PASS covers structured first-turn checks only. Relevance, follow-up approvals and order lifecycle require separate verification. REVIEW includes empty results and adversarial cases.
+
+|Intent|Status|Dish IDs|
+|---|---|---|
+|1|REVIEW||
+|2|PASS|D2449, D0039, D1541, D2133, D2434|
+|3|REVIEW||
+|4|PASS||
+|5|REVIEW||
+|6|REVIEW||
+|7|PASS|D2718, D1367, D1066, D2106, D0011|
+|8|PASS|D2899, D0479, D0478, D1678, D1095|
+|9|PASS|D1567, D2155, D2623, D1407, D1412|
+|10|REVIEW||
+|11|PASS||
+|12|REVIEW||
+|13|PASS|D1354, D1367, D0169, D1363, D1359|
+|14|PASS|D1696, D1229, D2287, D2886, D1676|
+|15|REVIEW||
+|16|PASS|D1438, D2329, D2039, D0845, D2647|
+|17|REVIEW||
+|18|PASS||
+|19|REVIEW||
+|20|REVIEW||
+|21|PASS|D1703, D1267, D1275, D0505, D2307|
+|22|PASS|D0694, D0695, D1898, D0680, D0091|
+|23|PASS|D1001, D0723, D2205, D0554, D0553|
+|24|REVIEW||
+|25|PASS||
+|26|REVIEW||
+|27|PASS|D2773, D2760, D2766, D2173, D2759|
+|28|PASS|D1438, D2497, D2329, D2039, D2498|
+|29|REVIEW||
+|30|PASS|D0740, D0744, D1338, D2238, D2830|
+|31|REVIEW||
+|32|PASS||
+|33|REVIEW||
+|34|REVIEW||
+|35|PASS|D2505, D1307, D1001, D1472, D0701|
+|36|PASS|D0893, D2697, D0895, D0277, D1485|
+|37|PASS|D1354, D1367, D0769, D2556, D2106|
+|38|REVIEW||
+|39|PASS||
+|40|REVIEW||

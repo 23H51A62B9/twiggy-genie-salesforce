@@ -1,6 +1,22 @@
 # Verification and release record
 
-## Checklist on 24 December 2026
+## Live milestone on 24 December 2026
+
+The [live verification record](LIVE_VERIFICATION.md) supersedes the earlier local-only checklist below. All isolated runs used the approved org and simulated orders.
+
+| Rubric area | Current status | Evidence |
+|---|---|---|
+| Authentication and data model | DONE for isolated live tests | Signup, case-normalized login, expiry handling for revoked credentials, address and profile edits, isolation and logout. Personal account cause unresolved. |
+| Commerce API | DONE for live milestone | Six deployed classes, 37/37 tests, 96.39% weighted production coverage, real clock transitions and reorder |
+| MCP | DONE on loopback | Inspector discovery, official client, eight typed tools and concurrent submission checks. Public URL NOT RUN. |
+| Agent quality | IN PROGRESS | 16 connected prompts exercised. Genuine model BLOCKED on confirmed free provider capacity. |
+| Guardrails | DONE for requested regression | See matrix and qualifications in live verification. |
+| Evaluations | IN PROGRESS | [40 connected cases](LIVE_VERIFICATION.md), 16 complete deterministic order journeys, 18 cases for review. No model-backed evaluations. |
+| Engineering | IN PROGRESS | 87 Node tests, five live Chrome viewport sizes. Broader accessibility and external hosting checks remain. |
+| Public deployment and repository publication | NOT RUN | Explicitly outside this milestone. |
+| Bonus | NOT RUN | Outside this milestone. |
+
+## Historical pre-deployment checklist on 24 December 2026
 
 | Area | Status | Evidence and remaining work |
 |---|---|---|

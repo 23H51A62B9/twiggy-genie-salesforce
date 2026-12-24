@@ -84,10 +84,12 @@ export function genie(handle,origin,plan){
         return finish('That change expired. Please request it again.',{cart})
       }
       if(/^(?:no|stop|never mind|cancel preview|actually keep the original one)[.!]?$/i.test(input)){
-        state.preview=state.budgetRequest=state.replace=undefined
+        state.preview=state.budgetRequest=state.replace=state.cancelTarget=undefined
         state.choices=[]
         return finish('I dismissed the pending action. Your cart is unchanged.',{cart})
       }
+      const cancelTarget=state.cancelTarget
+      state.cancelTarget=undefined
       const budgetRequest=state.budgetRequest
       state.budgetRequest=undefined
       function warning(result,name,args){
@@ -150,26 +152,32 @@ export function genie(handle,origin,plan){
         if(order.code)return warning(order,'place_order',{})
         state.order=order.orderId
         state.favorite=order.cart.items.map(i=>({dishId:i.dishId,name:i.name,quantity:i.quantity}))
-        return finish('Order '+order.orderId+' is '+order.status+'. Ask me to track it.',{order})
+        return finish('Your order is '+order.status+'. Ask me to track it.',{order})
       }
-      if(/^(track|status|where is my order|cancel order)\b/i.test(input)){
-        const orderId=input.match(/\b[a-zA-Z0-9]{18}\b/)?.[0]??state.order
-        if(!orderId){
-          const recent=(await account('history')).orders[0]
-          if(!recent)return finish('You have no recent orders.')
-          state.order=recent.orderId
-          return finish('Your latest order is '+recent.status+'.',{order:recent})
-        }
-        const cancel=/^cancel order [a-zA-Z0-9]{18}$/i.test(input)
-        if(/^cancel/i.test(input)&&!cancel) return finish('To confirm cancellation, type cancel order followed by the order ID.')
+      if(/^(track|status|where is my order|cancel (?:my )?order|confirm cancellation)\b/i.test(input)){
+        const confirming=/^confirm cancellation[.!]?$/i.test(input)
+        if(confirming&&(!cancelTarget||cancelTarget.until<Date.now()))return finish('Please ask to cancel your order again.',{cart})
+        const orderId=confirming?cancelTarget.id:input.match(/\b[a-zA-Z0-9]{18}\b/)?.[0]??state.order??(await account('history')).orders[0]?.orderId
+        if(!orderId)return finish('You have no recent orders.',{cart})
+        const cancel=confirming||/^cancel order [a-zA-Z0-9]{18}$/i.test(input)
         const order=await run(cancel?'cancel_order':'track_order',{orderId})
+        if(/^cancel/i.test(input)&&!cancel){
+          if(order.status!=='PLACED')return finish('This order is '+order.status+' and cannot be cancelled.',{order})
+          state.cancelTarget={id:orderId,until:Date.now()+60000}
+          return finish('Cancel your ₹'+order.cart.total+' order? Say “confirm cancellation” within a minute or “no” to keep it.',{order})
+        }
         state.order=orderId
         if(order.status==='CANCELLED') state.favorite=[]
         else state.favorite=order.cart.items.map(({dishId,name,quantity})=>({dishId,name,quantity}))
-        return finish('Order '+orderId+' is '+order.status+'.',{order})
+        return finish('Your order is '+order.status+'.',{order})
       }
       if(/^(my usual|what is my usual|last order|show my last order|what did i order|order something like last time|reorder)/i.test(input)){
-        const recent=(await account('history').catch(()=>({orders:[]}))).orders.find(o=>o.status==='DELIVERED')
+        const orders=(await account('history').catch(()=>({orders:[]}))).orders
+        if(orders.length&&/^(what did i order|last order|show my last order)/i.test(input)){
+          const latest=orders[0]
+          return finish('Your last order was '+summary(latest.cart)+'. Status: '+latest.status+'.',{order:latest})
+        }
+        const recent=orders.find(o=>o.status==='DELIVERED')
         if(/^reorder(?: my last order)?[.!]?$/i.test(input)){
           if(!recent)return finish('There is no completed order to reorder.',{cart})
           if(cart.items.length)return finish('Please clear your cart before reordering.',{cart})
@@ -190,6 +198,14 @@ export function genie(handle,origin,plan){
       if(/^what (?:are|is) my (?:preferences|diet|budget)/i.test(input)){
         const p=await account('profile')
         return finish(p.city+' · '+p.diet+' · Avoid: '+(p.allergens.join(', ')||'none listed')+' · Budget: '+(p.budget??'unset'))
+      }
+      if(/^how long will delivery take[?]?$/i.test(input)){
+        if(cart.items.length)return finish(cart.etaMinutes==null?'Save your location in Profile for a delivery estimate.':'Estimated delivery in '+cart.etaMinutes+' minutes.',{cart})
+        if(state.order){
+          const order=await run('track_order',{orderId:state.order})
+          return finish('Order status: '+order.status+'. '+(order.cart.etaMinutes==null?'No estimate available.':'Original estimate: '+order.cart.etaMinutes+' minutes.'),{order})
+        }
+        return finish('Which dish would you like a delivery estimate for?',{cart})
       }
       const ordinal=input.match(/^(?:add |choose |use )?(?:the )?(first|second|third|fourth|fifth)(?: one| option| dish)?[.!]?$/i)
       const swap=input.match(/^(?:swap|replace) (?:the )?(.+?) (?:for|with) (.+?)[.!]?$/i)
@@ -244,18 +260,21 @@ export function genie(handle,origin,plan){
         action={name:'add_to_cart',args:{dishId:cart.items[0].dishId,mode:'set',quantity:n}}
       }
       else if(/^(preview|checkout|place (?:my )?order|order now)\b/i.test(input)) action={name:'preview_order'}
-      else if(/^how much is my total/i.test(input)||/^(view )?(my )?cart$/i.test(input)) action={name:'view_cart'}
+      else if(/^what(?: is|'s) in my cart[?]?$/i.test(input)||/^how much is my total/i.test(input)||/^(view )?(my )?cart$/i.test(input)) action={name:'view_cart'}
       else if(/^menu R\d{3}$/i.test(input)) action={name:'get_menu',args:{restaurantId:input.slice(-4).toUpperCase()}}
       else if(edit) action={name:'add_to_cart',args:{dishId:edit[2].toUpperCase(),mode:edit[1].toLowerCase(),quantity:Number(edit[3]??1)}}
       else {
-        const search=discovery(input,state.search,constraint)
+        const more=/^show me more options[.!]?$/i.test(input)
+        if(more&&!state.search)return finish('What kind of food should I look for?',{cart})
+        const search=more?state.search:discovery(input,state.search,constraint)
+        const offset=more?(state.offset??0)+5:0
         state.choices=[]
         if(search.question){
           state.uncertain=true
           return finish(search.question,{cart})
         }
         if(search.filters.excludeAllergens?.length&&/without|allerg|avoid|exclude|free|\bno\b/i.test(input))state.uncertain=false
-        if(plan){
+        if(plan&&!more){
           emit({status:'Interpreting your request…'})
           try{
             const suggestion=await plan(input,{cart:cart.items,restaurantId:cart.restaurantId,previous:state.history})
@@ -295,7 +314,9 @@ export function genie(handle,origin,plan){
           const contains=value=>value.toLowerCase().includes(search.query.toLowerCase())
           r.matchingDishes=menu.dishes.filter(d=>contains(r.name)||contains(r.cuisine)||contains(d.name))
         }
-        state.choices=rank(result.restaurants,search.sort,cart)
+        state.choices=rank(result.restaurants,search.sort,cart,offset)
+        state.offset=offset
+        if(more&&!state.choices.length)return finish('There are no more matches within these filters. Would you like to try another cuisine?',{cart})
         state.history=[...state.history,input].slice(-4)
         return finish(state.choices.length?'Here are your matches:\n'+state.choices.map((d,i)=>(i+1)+'. '+d.name+' at '+d.restaurant.name+' · ₹'+d.price+' each').join('\n'):
           'No eligible matches for these preferences. Try another dish or check your delivery location.',{choices:state.choices,cart})

@@ -26,7 +26,7 @@ export function validChoices(values){
   return values.length>0 && (!values.includes('none') || values.length===1)
 }
 export function countdown(deadline,now=Date.now()){
-  const remaining=Math.ceil((Date.parse(deadline)-now)/1000)
+  const remaining=Math.min(300,Math.ceil((Date.parse(deadline)-now)/1000))
   if(!Number.isFinite(remaining)) return '—'
   if(remaining<=0) return 'Expired'
   return Math.floor(remaining/60)+':'+String(remaining%60).padStart(2,'0')

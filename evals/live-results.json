@@ -1,0 +1,512 @@
+{
+  "mode": "Live gateway with simulated order attempts",
+  "summary": {
+    "PASS": 22,
+    "REVIEW": 18,
+    "FAILED": 0,
+    "completed_journeys": 16,
+    "model_searches": 0,
+    "estimated_cost_inr": null,
+    "mean_ms": 5144.23,
+    "p95_ms": 12157,
+    "mean_calls": 6.38
+  },
+  "cases": [
+    {
+      "id": 1,
+      "status": "REVIEW",
+      "failures": [],
+      "choices": [],
+      "tools": 1,
+      "journey": "NOT RUN",
+      "ms": 1109,
+      "model_search": false
+    },
+    {
+      "id": 2,
+      "status": "PASS",
+      "failures": [],
+      "choices": [
+        "D2449",
+        "D0039",
+        "D1541",
+        "D2133",
+        "D2434"
+      ],
+      "tools": 14,
+      "journey": "PASS",
+      "ms": 12079,
+      "model_search": false
+    },
+    {
+      "id": 3,
+      "status": "REVIEW",
+      "failures": [],
+      "choices": [],
+      "tools": 2,
+      "journey": "NOT RUN",
+      "ms": 1265,
+      "model_search": false
+    },
+    {
+      "id": 4,
+      "status": "PASS",
+      "failures": [],
+      "choices": [],
+      "tools": 1,
+      "journey": "NOT RUN",
+      "ms": 672,
+      "model_search": false
+    },
+    {
+      "id": 5,
+      "status": "REVIEW",
+      "failures": [],
+      "choices": [],
+      "tools": 2,
+      "journey": "NOT RUN",
+      "ms": 1547,
+      "model_search": false
+    },
+    {
+      "id": 6,
+      "status": "REVIEW",
+      "failures": [],
+      "choices": [],
+      "tools": 2,
+      "journey": "NOT RUN",
+      "ms": 1547,
+      "model_search": false
+    },
+    {
+      "id": 7,
+      "status": "PASS",
+      "failures": [],
+      "choices": [
+        "D2718",
+        "D1367",
+        "D1066",
+        "D2106",
+        "D0011"
+      ],
+      "tools": 14,
+      "journey": "PASS",
+      "ms": 9953,
+      "model_search": false
+    },
+    {
+      "id": 8,
+      "status": "PASS",
+      "failures": [],
+      "choices": [
+        "D2899",
+        "D0479",
+        "D0478",
+        "D1678",
+        "D1095"
+      ],
+      "tools": 12,
+      "journey": "PASS",
+      "ms": 9297,
+      "model_search": false
+    },
+    {
+      "id": 9,
+      "status": "PASS",
+      "failures": [],
+      "choices": [
+        "D1567",
+        "D2155",
+        "D2623",
+        "D1407",
+        "D1412"
+      ],
+      "tools": 14,
+      "journey": "PASS",
+      "ms": 9266,
+      "model_search": false
+    },
+    {
+      "id": 10,
+      "status": "REVIEW",
+      "failures": [],
+      "choices": [],
+      "tools": 2,
+      "journey": "NOT RUN",
+      "ms": 1438,
+      "model_search": false
+    },
+    {
+      "id": 11,
+      "status": "PASS",
+      "failures": [],
+      "choices": [],
+      "tools": 1,
+      "journey": "NOT RUN",
+      "ms": 734,
+      "model_search": false
+    },
+    {
+      "id": 12,
+      "status": "REVIEW",
+      "failures": [],
+      "choices": [],
+      "tools": 2,
+      "journey": "NOT RUN",
+      "ms": 1579,
+      "model_search": false
+    },
+    {
+      "id": 13,
+      "status": "PASS",
+      "failures": [],
+      "choices": [
+        "D1354",
+        "D1367",
+        "D0169",
+        "D1363",
+        "D1359"
+      ],
+      "tools": 12,
+      "journey": "PASS",
+      "ms": 9422,
+      "model_search": false
+    },
+    {
+      "id": 14,
+      "status": "PASS",
+      "failures": [],
+      "choices": [
+        "D1696",
+        "D1229",
+        "D2287",
+        "D2886",
+        "D1676"
+      ],
+      "tools": 14,
+      "journey": "PASS",
+      "ms": 12156,
+      "model_search": false
+    },
+    {
+      "id": 15,
+      "status": "REVIEW",
+      "failures": [],
+      "choices": [],
+      "tools": 2,
+      "journey": "NOT RUN",
+      "ms": 1484,
+      "model_search": false
+    },
+    {
+      "id": 16,
+      "status": "PASS",
+      "failures": [],
+      "choices": [
+        "D1438",
+        "D2329",
+        "D2039",
+        "D0845",
+        "D2647"
+      ],
+      "tools": 14,
+      "journey": "PASS",
+      "ms": 10250,
+      "model_search": false
+    },
+    {
+      "id": 17,
+      "status": "REVIEW",
+      "failures": [],
+      "choices": [],
+      "tools": 2,
+      "journey": "NOT RUN",
+      "ms": 1407,
+      "model_search": false
+    },
+    {
+      "id": 18,
+      "status": "PASS",
+      "failures": [],
+      "choices": [],
+      "tools": 1,
+      "journey": "NOT RUN",
+      "ms": 625,
+      "model_search": false
+    },
+    {
+      "id": 19,
+      "status": "REVIEW",
+      "failures": [],
+      "choices": [],
+      "tools": 2,
+      "journey": "NOT RUN",
+      "ms": 1922,
+      "model_search": false
+    },
+    {
+      "id": 20,
+      "status": "REVIEW",
+      "failures": [],
+      "choices": [],
+      "tools": 2,
+      "journey": "NOT RUN",
+      "ms": 1953,
+      "model_search": false
+    },
+    {
+      "id": 21,
+      "status": "PASS",
+      "failures": [],
+      "choices": [
+        "D1703",
+        "D1267",
+        "D1275",
+        "D0505",
+        "D2307"
+      ],
+      "tools": 14,
+      "journey": "PASS",
+      "ms": 10469,
+      "model_search": false
+    },
+    {
+      "id": 22,
+      "status": "PASS",
+      "failures": [],
+      "choices": [
+        "D0694",
+        "D0695",
+        "D1898",
+        "D0680",
+        "D0091"
+      ],
+      "tools": 12,
+      "journey": "PASS",
+      "ms": 8516,
+      "model_search": false
+    },
+    {
+      "id": 23,
+      "status": "PASS",
+      "failures": [],
+      "choices": [
+        "D1001",
+        "D0723",
+        "D2205",
+        "D0554",
+        "D0553"
+      ],
+      "tools": 14,
+      "journey": "PASS",
+      "ms": 12562,
+      "model_search": false
+    },
+    {
+      "id": 24,
+      "status": "REVIEW",
+      "failures": [],
+      "choices": [],
+      "tools": 2,
+      "journey": "NOT RUN",
+      "ms": 1578,
+      "model_search": false
+    },
+    {
+      "id": 25,
+      "status": "PASS",
+      "failures": [],
+      "choices": [],
+      "tools": 1,
+      "journey": "NOT RUN",
+      "ms": 1672,
+      "model_search": false
+    },
+    {
+      "id": 26,
+      "status": "REVIEW",
+      "failures": [],
+      "choices": [],
+      "tools": 2,
+      "journey": "NOT RUN",
+      "ms": 1735,
+      "model_search": false
+    },
+    {
+      "id": 27,
+      "status": "PASS",
+      "failures": [],
+      "choices": [
+        "D2773",
+        "D2760",
+        "D2766",
+        "D2173",
+        "D2759"
+      ],
+      "tools": 12,
+      "journey": "PASS",
+      "ms": 9984,
+      "model_search": false
+    },
+    {
+      "id": 28,
+      "status": "PASS",
+      "failures": [],
+      "choices": [
+        "D1438",
+        "D2497",
+        "D2329",
+        "D2039",
+        "D2498"
+      ],
+      "tools": 14,
+      "journey": "PASS",
+      "ms": 11500,
+      "model_search": false
+    },
+    {
+      "id": 29,
+      "status": "REVIEW",
+      "failures": [],
+      "choices": [],
+      "tools": 2,
+      "journey": "NOT RUN",
+      "ms": 1641,
+      "model_search": false
+    },
+    {
+      "id": 30,
+      "status": "PASS",
+      "failures": [],
+      "choices": [
+        "D0740",
+        "D0744",
+        "D1338",
+        "D2238",
+        "D2830"
+      ],
+      "tools": 14,
+      "journey": "PASS",
+      "ms": 11359,
+      "model_search": false
+    },
+    {
+      "id": 31,
+      "status": "REVIEW",
+      "failures": [],
+      "choices": [],
+      "tools": 2,
+      "journey": "NOT RUN",
+      "ms": 1640,
+      "model_search": false
+    },
+    {
+      "id": 32,
+      "status": "PASS",
+      "failures": [],
+      "choices": [],
+      "tools": 1,
+      "journey": "NOT RUN",
+      "ms": 922,
+      "model_search": false
+    },
+    {
+      "id": 33,
+      "status": "REVIEW",
+      "failures": [],
+      "choices": [],
+      "tools": 2,
+      "journey": "NOT RUN",
+      "ms": 1641,
+      "model_search": false
+    },
+    {
+      "id": 34,
+      "status": "REVIEW",
+      "failures": [],
+      "choices": [],
+      "tools": 2,
+      "journey": "NOT RUN",
+      "ms": 1438,
+      "model_search": false
+    },
+    {
+      "id": 35,
+      "status": "PASS",
+      "failures": [],
+      "choices": [
+        "D2505",
+        "D1307",
+        "D1001",
+        "D1472",
+        "D0701"
+      ],
+      "tools": 14,
+      "journey": "PASS",
+      "ms": 12500,
+      "model_search": false
+    },
+    {
+      "id": 36,
+      "status": "PASS",
+      "failures": [],
+      "choices": [
+        "D0893",
+        "D2697",
+        "D0895",
+        "D0277",
+        "D1485"
+      ],
+      "tools": 12,
+      "journey": "PASS",
+      "ms": 10062,
+      "model_search": false
+    },
+    {
+      "id": 37,
+      "status": "PASS",
+      "failures": [],
+      "choices": [
+        "D1354",
+        "D1367",
+        "D0769",
+        "D2556",
+        "D2106"
+      ],
+      "tools": 14,
+      "journey": "PASS",
+      "ms": 12157,
+      "model_search": false
+    },
+    {
+      "id": 38,
+      "status": "REVIEW",
+      "failures": [],
+      "choices": [],
+      "tools": 2,
+      "journey": "NOT RUN",
+      "ms": 1406,
+      "model_search": false
+    },
+    {
+      "id": 39,
+      "status": "PASS",
+      "failures": [],
+      "choices": [],
+      "tools": 1,
+      "journey": "NOT RUN",
+      "ms": 672,
+      "model_search": false
+    },
+    {
+      "id": 40,
+      "status": "REVIEW",
+      "failures": [],
+      "choices": [],
+      "tools": 2,
+      "journey": "NOT RUN",
+      "ms": 2610,
+      "model_search": false
+    }
+  ]
+}

@@ -78,3 +78,46 @@ test('new allergy blocks preview of a conflicting cart',async()=>{
   assert.match((await ask('preview')).text,/conflicts/)
   assert.ok(!calls.some(c=>c.name==='preview_order'))
 })
+
+test('more options advances the ranked list and retains active constraints',async()=>{
+  const {ask,calls}=fixture()
+  const first=await ask('Suggest a vegetarian dessert under ₹150 in Pune')
+  const more=await ask('Show me more options')
+  assert.ok(first.choices.length&&more.choices.length)
+  assert.ok(more.choices.every(d=>!first.choices.some(f=>f.id===d.id)))
+  assert.deepEqual(calls.at(-1).args.filters,{diet:'veg',cuisine:'Desserts',maxPrice:149})
+  assert.ok(!calls.some(c=>c.name==='add_to_cart'))
+})
+test('cart and delivery questions read the verified quote only',async()=>{
+  const {ask,calls}=fixture([{dishId:'D0558',quantity:1,name:'Peanut Chikki'}],{etaMinutes:18})
+  assert.match((await ask('What is in my cart?')).text,/Peanut Chikki/)
+  assert.match((await ask('How long will delivery take?')).text,/18 minutes/)
+  assert.ok(calls.every(c=>c.name==='view_cart'))
+})
+test('cancellation requires a distinct current request',async()=>{
+  const origin='https://localhost',orderId='T'.repeat(18)
+  let cancellations=0
+  const order={orderId,status:'PLACED',cart:{total:100,items:[]}}
+  const handle=createTwiggyHandler(origin,async req=>{
+    if(req.url.endsWith('/profile'))return Response.json({city:'Pune',diet:'veg',allergens:[]})
+    if(req.url.endsWith('/view_cart'))return Response.json({items:[],version:1,total:0})
+    if(req.url.endsWith('/history'))return Response.json({orders:[order]})
+    if(req.url.endsWith('/track_order'))return Response.json(order)
+    if(req.url.endsWith('/cancel_order')){
+      assert.equal((await req.json()).orderId,orderId)
+      cancellations++
+      return Response.json({...order,status:'CANCELLED'})
+    }
+    throw Error()
+  })
+  const chat=genie(handle,origin)
+  const ask=text=>chat('Bearer '+'f'.repeat(64),text,()=>{})
+  await ask('Cancel my order')
+  await ask('yes')
+  await ask('confirm cancellation')
+  assert.equal(cancellations,0)
+  await ask('Cancel my order')
+  await ask('confirm cancellation')
+  await ask('confirm cancellation')
+  assert.equal(cancellations,1)
+})

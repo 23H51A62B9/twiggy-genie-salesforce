@@ -55,6 +55,7 @@ test('countdown follows the actual expiry, including delayed refresh and missing
   const end=Date.parse(deadline)
   assert.equal(countdown(undefined,end),'—')
   assert.equal(countdown('bad',end),'—')
+  assert.equal(countdown(deadline,end-301000),'5:00')
   assert.equal(countdown(deadline,end-300000),'5:00')
   assert.equal(countdown(deadline,end-63000),'1:03')
   assert.equal(countdown(deadline,end-1),'0:01')

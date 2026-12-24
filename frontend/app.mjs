@@ -502,8 +502,16 @@ if(client.connected){
     if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();$('#chat').requestSubmit()}
   }
   request('profile',{},signedIn)
-  setInterval(()=>{
-    if(live&&!busy&&!document.hidden&&!$('#Orders').hidden&&order&&!['DELIVERED','CANCELLED'].includes(order.status)&&!checked('#cancelCheck'))
-      request('track_order',{orderId:order.orderId},showOrder)
-  },30000)
+  function refreshTrackedOrder(){
+    if(!live||busy||document.hidden||$('#Orders').hidden||!order||checked('#cancelCheck'))return
+    if(['DELIVERED','CANCELLED'].includes(order.status))return
+    const selected=order.orderId
+    request('track_order',{orderId:selected},result=>{
+      if(order?.orderId!==selected)return
+      showOrder(result)
+      if(result.status==='DELIVERED')setTimeout(loadOrders,0)
+    })
+  }
+  document.addEventListener('visibilitychange',refreshTrackedOrder)
+  setInterval(refreshTrackedOrder,30000)
 }else start()

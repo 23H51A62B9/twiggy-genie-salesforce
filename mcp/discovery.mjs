@@ -31,7 +31,7 @@ export function discovery(input,prior={},limit){
   const quantity=/for two/i.test(input)?2:Number(input.match(/^(?:order|get|add) (\d+)\b/i)?.[1]??1)
   return {query:query??(restriction?prior.query:'')??'',filters,sort,quantity:restriction&&prior.quantity?prior.quantity:quantity}
 }
-export function rank(restaurants,sort,cart){
+export function rank(restaurants,sort,cart,offset=0){
   const options=[]
   for(const r of restaurants){
     if(!r.is_open || (cart.restaurantId && cart.restaurantId!==r.id))continue
@@ -41,5 +41,5 @@ export function rank(restaurants,sort,cart){
     }
   }
   const score=d=>sort==='rating'?-(d.rating??0):d[sort]??Infinity
-  return options.sort((a,b)=>score(a)-score(b)||b.rating-a.rating||a.price-b.price||a.id.localeCompare(b.id)).slice(0,5)
+  return options.sort((a,b)=>score(a)-score(b)||b.rating-a.rating||a.price-b.price||a.id.localeCompare(b.id)).slice(offset,offset+5)
 }

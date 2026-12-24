@@ -1,6 +1,6 @@
 # Twenty-minute technical walkthrough
 
-Use synthetic profiles. Label the transport before starting. Until the live gates pass, show the local browser evidence as a rehearsal. Never show secrets, network authorization headers or confirmation values.
+Use synthetic profiles. Label the transport before starting. The live loopback rehearsal uses deterministic Genie. State that distinction before the demo and use the current live verification record. Never show secrets, network authorization headers or confirmation values.
 
 | Minutes | Demonstration | Evidence to point to |
 |---|---|---|
