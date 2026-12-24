@@ -1,0 +1,113 @@
+// Never fall back to reference rows on a live request failure.
+export const client = {
+  connected:false,
+  // Separate capability. A temporary commerce session cannot establish Genie access.
+  genieAvailable:false,
+  async reference(){
+    const response=await fetch('/reference.json')
+    if(!response.ok) throw Error()
+    return response.json()
+  },
+  async call(operation,input){
+    throw Error('Service unavailable')
+  }
+}
+export function matches(rows,city,query,cuisine){
+  const term=query.trim().toLowerCase()
+  return rows.filter(r=>r.city===city && (!cuisine || r.cuisine===cuisine) &&
+    [r.name,r.cuisine,...r.dishes.map(d=>d.name)].some(s=>s.toLowerCase().includes(term)))
+}
+export function put(element,value){
+  element.textContent=String(value)
+  return element
+}
+export function validChoices(values){
+  return values.length>0 && (!values.includes('none') || values.length===1)
+}
+export function countdown(deadline,now=Date.now()){
+  const remaining=Math.ceil((Date.parse(deadline)-now)/1000)
+  if(!Number.isFinite(remaining)) return '—'
+  if(remaining<=0) return 'Expired'
+  return Math.floor(remaining/60)+':'+String(remaining%60).padStart(2,'0')
+}
+export const stages=['PLACED','ACCEPTED','PREPARING','OUT_FOR_DELIVERY','DELIVERED']
+export function currentStage(status){
+  return stages.indexOf(status)
+}
+export function stageLabel(code){ return code }
+const tools=new Set(['search_restaurants','get_menu','add_to_cart','view_cart',
+  'preview_order','place_order','track_order','cancel_order'])
+// TODO Adapter must obtain these names from verified execution events, never reply text.
+export function toolNames(events){
+  return Array.isArray(events)?events.filter(name=>tools.has(name)):[]
+}
+export function ready(p,version,now=Date.now()){
+  const c=p?.cart
+  const safety=p?.safety
+  return !!(typeof p?.confirmation_id==='string' && /^[a-f0-9]{64}$/.test(p.confirmation_id) &&
+    version!=null && c?.version===version && c.items?.length && Number.isSafeInteger(c.total) &&
+    c.total>=0 && Date.parse(p.expiresAt)>now && safety?.diet_ok===true &&
+    safety.allergens_ok===true && safety.restaurant_open===true &&
+    safety.high_value_confirmation_required===(c.total>2000) &&
+    p.requires_high_value_confirmation===(c.total>2000))
+}
+const pending=new WeakMap()
+// Each invocation represents a separate explicit click.
+export async function approve(api,p,version,second){
+  if(!ready(p,version)) throw Error()
+  if(p.requires_high_value_confirmation && !second){
+    const next={...p}
+    pending.set(next,{api,id:p.confirmation_id,total:p.cart.total})
+    return {next}
+  }
+  if(second){
+    const first=pending.get(p)
+    pending.delete(p)
+    if(first?.api!==api || first?.id!==p.confirmation_id || first?.total!==p.cart.total) throw Error()
+  }
+  return {order:await api.call('place_order',{confirmation_id:p.confirmation_id,
+    ...(second?{confirm_high_value:true}:{})})}
+}
+
+// Opt in only on a same-origin HTTPS gateway. The catalogue demo stays offline.
+export function createSession(send=fetch){
+  if(send===fetch && globalThis.location?.protocol!=='https:') throw Error('HTTPS required')
+  let token
+  return {...client,connected:true,genieAvailable:true,async call(operation,input,onEvent){
+    const issue=['signup','login','eval/token'].includes(operation)
+    if(!issue && (!token || (operation!=='profile' && operation!=='genie' && !tools.has(operation)))) throw Error('Unauthorized')
+    const path=tools.has(operation)?'tools/'+operation:operation
+    const response=await send('/api/'+path,{method:'POST',redirect:'error',cache:'no-store',credentials:'omit',
+      headers:{'content-type':'application/json',...(!issue&&{authorization:'Bearer '+token})},
+      body:JSON.stringify(input)})
+    if(response.status===401) token=undefined
+    if(!response.ok) throw Error('Request failed')
+    if(operation==='genie'){
+      let buffer='',reply
+      for await(const chunk of response.body.pipeThrough(new TextDecoderStream())){
+        buffer+=chunk
+        const lines=buffer.split('\n')
+        buffer=lines.pop()
+        for(const line of lines){
+          const event=JSON.parse(line)
+          if(event.error) throw Error('Chat failed')
+          if(event.reply) reply=event.reply
+          else onEvent?.(event)
+        }
+      }
+      if(!reply) throw Error('Missing reply')
+      return reply
+    }
+    const data=await response.json()
+    if(!issue) return data
+    if(typeof data.token!=='string' || !/^[a-f0-9]{64}$/.test(data.token) ||
+       !(Date.parse(data.expiresAt)>Date.now())) throw Error('Invalid session')
+    token=data.token
+    return {expiresAt:data.expiresAt}
+  }}
+}
+
+export function budgetMessage(w){
+  return 'Proposed total ₹'+w.proposed_total+'. Budget: '+(w.exclusive?'under ':'up to ')+
+    '₹'+w.budget+'. Reduce by ₹'+w.amount_exceeded+' or choose a cheaper item.'
+}

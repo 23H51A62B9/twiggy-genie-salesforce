@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomObject xmlns="http://soap.sforce.com/2006/04/metadata">
+    <deploymentStatus>Deployed</deploymentStatus>
+    <enableActivities>false</enableActivities>
+    <enableHistory>false</enableHistory>
+    <enableReports>false</enableReports>
+    <externalSharingModel>Private</externalSharingModel>
+    <label>Twiggy Order</label>
+    <nameField>
+        <displayFormat>TGO-{00000000}</displayFormat>
+        <label>Twiggy Order Number</label>
+        <type>AutoNumber</type>
+    </nameField>
+    <pluralLabel>Twiggy Orders</pluralLabel>
+    <sharingModel>Private</sharingModel>
+</CustomObject>

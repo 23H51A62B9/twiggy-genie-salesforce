@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Twiggy Genie</title>
+<link rel="stylesheet" href="/style.css">
+<script type="module" src="/app.mjs"></script>
+<header><nav aria-label="Main">
+<strong><span aria-hidden="true" class="logo">✦</span> Twiggy <em>Genie</em></strong>
+<button data-page="Genie" aria-current="page">Genie</button>
+<button data-page="Discover">Discover</button>
+<button data-page="Profile">Profile</button>
+<button data-page="Cart">Cart <span id="count"></span></button>
+<button data-page="Orders">Orders</button>
+<small id="connection">Offline</small>
+</nav></header>
+<main>
+<div role="status" id="notice"></div>
+<section id="Genie">
+<div class="workspace">
+<div class="conversation panel">
+<div id="welcome">
+<img src="/bowl.svg" alt="" width="132" height="96">
+<h1>What are you craving?</h1>
+<p>Tell Genie what you like, what to avoid and how much to spend.</p>
+</div>
+<div role="log" aria-label="Conversation" id="turns"></div>
+<div id="review">
+<h2 tabindex="-1">Cart preview</h2>
+<div id="summary"></div>
+<p id="approval"></p>
+<div class="flow"><button class="primary" disabled id="place">Yes, place order</button>
+<button disabled id="change">Change something</button></div>
+</div>
+<div class="flow" id="ideas" aria-label="Draft suggestions" role="group"></div>
+<form id="chat">
+<textarea aria-label="Message Genie" aria-describedby="availability" required maxlength="1000" placeholder="Ask Genie about a meal…" rows="2"></textarea>
+<div class="send"><small id="availability">Draft only. Genie and ordering are offline.</small>
+<button disabled class="primary remote">Send ↑</button></div></form>
+</div>
+<aside class="panel" aria-label="Order overview">
+<div class="split"><h2 id="itemTitle">Your cart</h2><button id="quote" class="remote" disabled>Preview</button></div>
+<div id="overview">No verified items</div>
+<div class="split"><strong>Total</strong><strong id="total">—</strong></div>
+<div class="split">Payment <span>Unavailable</span></div>
+<hr>
+<h2>Safety checks</h2>
+<div class="split">Diet <span id="diet_ok">Unknown</span></div>
+<div class="split">Allergens <span id="allergens_ok">Unknown</span></div>
+<div class="split">Availability <span id="restaurant_open">Unknown</span></div>
+<hr>
+<div class="split"><h2>Confirmation</h2><strong role="timer" id="expiry">—</strong></div>
+<small>Five-minute window from server preview</small>
+<hr>
+<h2>Order status</h2>
+<p id="tracking" role="status">No verified order</p>
+<ol id="progress" hidden></ol>
+</aside>
+</div></section>
+<section hidden id="Discover">
+<h1>Discover</h1>
+<label>Browse in <select id="city"></select></label>
+<form id="search"><input aria-label="Search restaurants, cuisines or dishes" type="search" maxlength="80" placeholder="Find food or places"><button class="primary">Search</button></form>
+<div id="filters" class="flow"></div>
+<h2>Restaurants <small id="results" role="status"></small></h2>
+<p id="warning">Test-only catalogue · Unfiltered reference data. Availability, diet and allergens are unverified. Ordering unavailable.</p>
+<div id="grid"></div>
+</section>
+<section hidden id="Profile"><h1>Your profile</h1>
+<form id="login" class="panel" method="post" hidden>
+<h2>Returning customer</h2>
+<label>Email<input name="email" type="email" autocomplete="username" maxlength="254" required></label>
+<label>Password<input name="password" type="password" autocomplete="current-password" minlength="12" maxlength="128" required></label>
+<button disabled class="primary">Sign in</button></form>
+<form id="preferences" class="panel" method="post">
+<fieldset id="registration" hidden disabled><legend>Create an account</legend>
+<label>Email<input name="email" type="email" autocomplete="username" maxlength="254" required></label>
+<label>Password<input name="password" type="password" autocomplete="new-password" minlength="12" maxlength="128" required></label>
+<label>Delivery address<input name="address" autocomplete="street-address" maxlength="255" required></label>
+</fieldset>
+<p id="draft">Draft only. Account signup, login and delivery addresses are unavailable. Coordinates do not verify an address. Cross-contact safety cannot be guaranteed.</p>
+<label>Delivery city<select name="city"></select></label>
+<label>Diet<select name="diet" required><option value="">Choose a diet</option><option value="veg">Vegetarian</option><option value="jain">Jain</option><option value="eggetarian">Eggetarian</option><option value="nonveg">Unrestricted</option></select></label>
+<fieldset><legend>Allergens to avoid</legend><div class="flow" id="allergies"></div></fieldset>
+<fieldset><legend>Delivery coordinates (optional)</legend>
+<label>Latitude<input name="lat" type="number" min="-90" max="90" step="any"></label>
+<label>Longitude<input name="lng" type="number" min="-180" max="180" step="any"></label>
+</fieldset>
+<label>Order budget in ₹ (optional)<input name="budget" type="number" min="1" step="1"></label>
+<button disabled class="primary remote">Create account</button></form></section>
+<section hidden id="Cart"><h1>Your cart</h1><div class="panel"><div id="basket">No verified cart available.</div>
+<button data-page="Discover">Browse restaurants</button>
+<button data-page="Genie" class="primary">Review in Genie →</button></div></section>
+<section hidden id="Orders"><h1>Track an order</h1><div class="panel">
+<form id="track"><label>Order ID<input required maxlength="100" autocomplete="off"></label>
+<button disabled class="primary remote">Check status</button></form>
+<div id="status">No order loaded</div>
+<label><input id="cancelCheck" type="checkbox" disabled> I want to cancel this order.</label>
+<button id="cancel" disabled>Cancel order</button></div></section>
+</main>
+<dialog aria-labelledby="title" aria-describedby="hint"><form method="dialog"><button autofocus>Close ×</button></form><h2 id="title"></h2><p id="hint"></p><div id="menu"></div></dialog>
+</html>
