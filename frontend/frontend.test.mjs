@@ -185,3 +185,21 @@ test('signup surfaces 409 EMAIL_ALREADY_EXISTS clearly without leaking internals
   await assert.rejects(session.call('signup',{}),/already exists/i)
   assert.equal((await session.call('weather',{city:'Pune'})).tempC,24)
 })
+test('editorial design system, tabular nums, reduced motion, contrast and zero external assets',async()=>{
+  const read=file=>readFile(new URL(file,import.meta.url),'utf8')
+  const html=await read('index.html'), css=await read('style.css'), svg=await read('bowl.svg')
+  assert.match(css,/font-variant-numeric:\s*tabular-nums/)
+  assert.match(css,/prefers-reduced-motion:\s*reduce/)
+  assert.match(html,/id="expiryBar"/)
+  assert.match(html,/class="nav-tabs"/)
+  assert.doesNotMatch(html,/https?:\/\//i)
+  assert.doesNotMatch(css,/url\(\s*['"]?https?:/i)
+  assert.doesNotMatch(svg,/https?:\/\/(?!www\.w3\.org\/2000\/svg)/i)
+  function luminance(hex){
+    const rgb=hex.slice(1).match(/../g).map(x=>parseInt(x,16)/255)
+    return rgb.map(x=>x<=.04045?x/12.92:((x+.055)/1.055)**2.4)
+      .reduce((sum,value,i)=>sum+value*[.2126,.7152,.0722][i],0)
+  }
+  for(const [fg,bg] of [['#1e6b4f','#edf7f1'],['#174f3b','#edf7f1'],['#991b1b','#fee2e2'],['#275a46','#ffffff'],['#c2410c','#ffffff']])
+    assert.ok((luminance(bg)+.05)/(luminance(fg)+.05)>=4.5,fg+' on '+bg)
+})

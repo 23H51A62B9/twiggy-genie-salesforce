@@ -311,7 +311,13 @@ $('#chat').onsubmit=e=>{
   prompt.className='request'
   $('#turns').append(prompt)
   for(const old of all('#turns article button'))old.disabled=true
-  const progress=node('small','Checking your cart...')
+  const progress=document.createElement('div')
+  progress.className='thinking'
+  const progressText=node('span','Checking your cart...')
+  const dots=document.createElement('span')
+  dots.className='dots'
+  for(let i=0;i<3;i++) dots.append(document.createElement('i'))
+  progress.append(dots,progressText)
   $('#turns').append(progress)
   request('genie',{thread,text},reply=>{
     thread=reply.thread
@@ -341,6 +347,7 @@ $('#chat').onsubmit=e=>{
             if(approved.preview && approved.cart) review(approved.preview)
           })
         })
+        btn.className='budget-approve'
         $('#notice').append(btn)
       }
     } else if(reply.preview && reply.cart) review(reply.preview)
@@ -351,7 +358,7 @@ $('#chat').onsubmit=e=>{
       spoken.lang='en-IN'
       speechSynthesis.speak(spoken)
     }
-  },event=>put(progress,event.tool?'Calling '+event.tool:event.status)).finally(()=>progress.remove())
+  },event=>put(progressText,event.tool?'Calling '+event.tool:event.status)).finally(()=>progress.remove?.())
 }
 function lines(target,data,withTotal=true){
   target.replaceChildren()
@@ -361,14 +368,23 @@ function lines(target,data,withTotal=true){
 function overview(data){
   for(const key of ['diet_ok','allergens_ok','restaurant_open']){
     const flag=data?.items?.length?data.safety?.[key]:undefined
-    put($('#'+key),flag===true?'Checked':flag===false?'Blocked':'Unknown')
+    const el=$('#'+key)
+    put(el,flag===true?'Checked':flag===false?'Blocked':'Unknown')
+    el.setAttribute?.('data-state',flag===true?'ok':flag===false?'bad':'unknown')
   }
   put($('#itemTitle'),'Your cart')
   if(data?.items.length) lines($('#overview'),data,false)
   else put($('#overview'),data?'Your cart is empty.':'No verified items')
   put($('#total'),data?money(data.total):'—')
 }
+function popEl(el){
+  if(!el?.classList) return
+  el.classList.remove('cart-pop')
+  void el.offsetWidth
+  el.classList.add('cart-pop')
+}
 function showCart(data){
+  const prevTotal=cart?.total
   resetPreview()
   cart=data
   if(data?.items?.length){
@@ -379,6 +395,10 @@ function showCart(data){
   }
   overview(data)
   put($('#count'),data?.items.reduce((n,i)=>n+i.quantity,0)||'')
+  if(data && prevTotal!==undefined && prevTotal!==data.total){
+    popEl($('#total'))
+    popEl($('#count'))
+  }
   if(!data) put($('#basket'),'Open Cart to refresh.')
   else if(!data.items.length) put($('#basket'),'Your cart is empty.')
   else {
@@ -406,6 +426,7 @@ function showCart(data){
 function resetPreview(){
   clearInterval(timer)
   $('#review').hidden=true
+  $('#review').classList?.remove('high-value')
   preview=null
   second=false
   put($('#place'),'Yes, place order')
@@ -413,11 +434,14 @@ function resetPreview(){
   put($('#summary'),'No verified preview yet.')
   put($('#expiry'),'—')
   put($('#remaining'),'')
+  const bar=$('#expiryBar')
+  if(bar?.style) bar.style.width='100%'
   controls()
 }
 function review(p,reconfirm=false){
   if(!ready(p,cart?.version)) return message('Preview denied or expired. Refresh your cart.')
   $('#review').hidden=false
+  $('#review').classList?.toggle('high-value',Boolean(reconfirm||p.requires_high_value_confirmation))
   if(p.cart.defaultBudget!=null&&p.cart.total>p.cart.defaultBudget)message('Above your default budget. This preview still needs your order confirmation.')
   preview=p
   second=reconfirm
@@ -432,7 +456,15 @@ function review(p,reconfirm=false){
     if(left==='Expired'){
       resetPreview()
       message('Preview expired. Request a new preview.')
-    } else {put($('#expiry'),left);put($('#remaining'),left)}
+    } else {
+      put($('#expiry'),left)
+      put($('#remaining'),left)
+      const bar=$('#expiryBar')
+      if(bar?.style){
+        const pct=Math.max(0,Math.min(100,Math.round(((Date.parse(p.expiresAt)-Date.now())/300000)*100)))
+        bar.style.width=pct+'%'
+      }
+    }
   }
   timer=setInterval(tick,1000)
   tick()
@@ -476,6 +508,7 @@ function showOrder(result){
   progress.replaceChildren()
   if(index>=0) stages.forEach((code,i)=>{
     const step=node('li',stageLabel(code,order.status))
+    if(i<index) step.setAttribute('data-done','true')
     if(i===index) step.setAttribute('aria-current','step')
     progress.append(step)
   })
@@ -499,14 +532,76 @@ $('#cancel').onclick=()=>{
     setTimeout(loadOrders,0)
   })
 }
+function dietBadge(vegType,jain){
+  const wrap=document.createElement('span')
+  wrap.className='diet-mark'
+  const label=vegType==='nonveg'?'Non-veg':vegType==='egg'?'Egg':'Veg'
+  const color=vegType==='nonveg'?'#991b1b':vegType==='egg'?'#b45309':'#1e6b4f'
+  if(typeof document.createElementNS==='function'){
+    const NS='http://www.w3.org/2000/svg'
+    const svg=document.createElementNS(NS,'svg')
+    svg.setAttribute('viewBox','0 0 16 16')
+    svg.setAttribute('class','diet-svg')
+    svg.setAttribute('aria-hidden','true')
+    const box=document.createElementNS(NS,'rect')
+    box.setAttribute('x','1');box.setAttribute('y','1');box.setAttribute('width','14');box.setAttribute('height','14');box.setAttribute('rx','3')
+    box.setAttribute('fill','none');box.setAttribute('stroke',color);box.setAttribute('stroke-width','1.8')
+    svg.append(box)
+    if(vegType==='nonveg'){
+      const tri=document.createElementNS(NS,'polygon')
+      tri.setAttribute('points','8,4 12,12 4,12');tri.setAttribute('fill',color)
+      svg.append(tri)
+    } else {
+      const dot=document.createElementNS(NS,'circle')
+      dot.setAttribute('cx','8');dot.setAttribute('cy','8');dot.setAttribute('r','3.4');dot.setAttribute('fill',color)
+      svg.append(dot)
+    }
+    wrap.append(svg)
+  }
+  wrap.append(node('span',label))
+  if(jain){
+    const jp=node('span','Jain')
+    jp.className='jain-pill'
+    wrap.append(jp)
+  }
+  return wrap
+}
+function spiceMeter(level){
+  const wrap=document.createElement('span')
+  wrap.className='spice-meter'
+  const n=Math.max(0,Math.min(5,Number(level)||0))
+  for(let i=0;i<5;i++){
+    const dot=document.createElement('i')
+    dot.className=i<n?'spice-dot hot':'spice-dot'
+    wrap.append(dot)
+  }
+  wrap.append(node('span','Spice '+n+'/5'))
+  return wrap
+}
 function dishCard(d,r){
   const row=node('article','')
+  const head=document.createElement('div')
+  head.className='dish-head'
+  const priceEl=node('strong',d.name+' · '+money(d.price))
+  priceEl.className='price-num'
+  head.append(priceEl,dietBadge(d.veg_type,d.jain_friendly))
   const ratings=[d.rating!=null?'Dish ★ '+d.rating:null,r?.rating!=null?'Place ★ '+r.rating:null].filter(Boolean).join(' · ')
-  const allergens=(d.allergens?.length?d.allergens.map(a=>String(a).replaceAll('_',' ')).join(', '):'none listed')
-  const dietLabel=d.veg_type==='nonveg'?'Non-veg':d.veg_type==='egg'?'Egg':'Veg'
-  row.append(node('strong',d.name+' · '+money(d.price)),
-    node('p',[r?.name,r?.cuisine,ratings,dietLabel,d.jain_friendly?'Jain-friendly':null,'Spice '+d.spice_level+'/5',d.etaMinutes!=null?'~'+d.etaMinutes+' min':null].filter(Boolean).join(' · ')),
-    node('small','Listed allergens: '+allergens),
+  const meta=node('p',[r?.name,r?.cuisine,ratings,d.etaMinutes!=null?'~'+d.etaMinutes+' min':null].filter(Boolean).join(' · '))
+  const pills=document.createElement('div')
+  pills.className='pill-row'
+  if(d.spice_level!=null) pills.append(spiceMeter(d.spice_level))
+  if(d.allergens?.length){
+    for(const a of d.allergens){
+      const p=node('span',String(a).replaceAll('_',' '))
+      p.className='allergen-pill'
+      pills.append(p)
+    }
+  } else {
+    const none=node('span','No allergens listed')
+    none.className='allergen-pill none'
+    pills.append(none)
+  }
+  row.append(head,meta,pills,
     action('Add '+d.name,()=>request('add_to_cart',{dishId:d.id,restaurantId:r.id,quantity:1},showCart)))
   return row
 }

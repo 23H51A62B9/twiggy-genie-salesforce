@@ -2,32 +2,36 @@
 <html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<link rel="icon" href="/bowl.svg"><title>Twiggy Genie</title>
+<link rel="icon" href="/bowl.svg"><title>Twiggy Genie · AI Food Concierge</title>
 <link rel="stylesheet" href="/style.css">
 <script type="module" src="/app.mjs"></script>
 <header><nav aria-label="Main">
-<strong><span aria-hidden="true" class="logo">✦</span> Twiggy <em>Genie</em></strong>
+<strong class="brand"><span aria-hidden="true" class="logo">✦</span> Twiggy <em>Genie</em></strong>
+<div class="nav-tabs" role="group" aria-label="Views">
 <button data-page="Genie" aria-current="page">Genie</button>
 <button data-page="Discover">Discover</button>
-
 <button data-page="Cart">Cart <span id="count"></span></button>
 <button data-page="Orders">Orders</button>
-<button data-page="Profile">Profile</button><small id="connection">Offline</small>
+<button data-page="Profile">Profile</button>
+</div>
+<small id="connection">Offline</small>
 </nav></header>
 <main>
 <div role="status" id="notice"></div>
 <section id="Genie">
 <div class="workspace">
 <div class="conversation panel">
-<button id="restart" hidden>New conversation</button><div id="welcome">
-<img src="/bowl.svg" alt="" width="132" height="96">
+<div class="conv-head"><span class="eyebrow">✦ AI Concierge</span><button id="restart" hidden>New conversation</button></div>
+<div id="welcome">
+<img src="/bowl.svg" alt="" width="148" height="108" class="hero-art">
 <h1>What are you craving?</h1>
-<p>Tell Genie what you like, what to avoid and how much to spend.</p>
+<p>Tell Genie what you like, what to avoid, and your budget — in English, Hinglish, or voice.</p>
 </div>
 <div role="log" aria-label="Conversation" id="turns"></div>
 <div id="review" hidden>
-<h2 tabindex="-1">Cart preview · <span id="remaining"></span></h2><small>Simulated checkout · No payment</small>
+<div class="split"><h2 tabindex="-1">Cart preview · <span id="remaining"></span></h2><span class="sim-pill">Simulated · No payment</span></div>
 <div id="summary"></div>
+<div class="timer-track" aria-hidden="true"><div id="expiryBar"></div></div>
 <p id="approval"></p>
 <div class="flow"><button class="primary" disabled id="place">Yes, place order</button>
 <button disabled id="change">Change something</button></div>
@@ -36,18 +40,18 @@
 <form id="chat">
 <textarea aria-label="Message Genie" aria-describedby="availability" required maxlength="1000" placeholder="Ask Genie about a meal… (English / Hinglish / Voice)" rows="2"></textarea>
 <div class="send"><small id="availability">Draft only. Genie and ordering are offline.</small>
-<div class="flow"><button type="button" id="mic" aria-pressed="false" title="Voice input (fills message only, never auto-places orders)" hidden>🎙 Speak</button><label id="ttsWrap" hidden><input type="checkbox" id="tts"> 🔊 Voice</label><button disabled class="primary remote">Send ↑</button></div></div></form>
+<div class="flow"><button type="button" id="mic" aria-pressed="false" title="Voice input (fills message only, never auto-places orders)" hidden>🎙 Speak</button><label id="ttsWrap" class="tts-toggle" hidden><input type="checkbox" id="tts"> 🔊 Voice</label><button disabled class="primary remote">Send ↑</button></div></div></form>
 </div>
-<aside class="panel" aria-label="Order overview">
+<aside class="panel overview-panel" aria-label="Order overview">
 <div class="split"><h2 id="itemTitle">Your cart</h2><button id="quote" class="remote" disabled>Preview</button></div>
 <div id="overview">No verified items</div>
-<div class="split"><strong>Total</strong><strong id="total">—</strong></div>
+<div class="split total-row"><strong>Total</strong><strong id="total">—</strong></div>
 <div class="split">Simulation <span>No payment taken</span></div>
 <hr>
 <h2>Safety checks</h2>
-<div class="split">Diet <span id="diet_ok">Unknown</span></div>
-<div class="split">Allergens <span id="allergens_ok">Unknown</span></div>
-<div class="split">Availability <span id="restaurant_open">Unknown</span></div>
+<div class="split">Diet <span id="diet_ok" class="safety-badge">Unknown</span></div>
+<div class="split">Allergens <span id="allergens_ok" class="safety-badge">Unknown</span></div>
+<div class="split">Availability <span id="restaurant_open" class="safety-badge">Unknown</span></div>
 <hr>
 <div class="split"><h2>Confirmation</h2><strong role="timer" id="expiry">—</strong></div>
 <small>Five-minute window from server preview</small>
@@ -58,10 +62,12 @@
 </aside>
 </div></section>
 <section hidden id="Discover">
+<div class="section-head">
 <h1>Discover</h1>
-<label>Browse in <select id="city"></select></label>
-<form id="search"><input aria-label="Search restaurants, cuisines or dishes" type="search" maxlength="80" placeholder="Find food or places"><button class="primary">Search</button></form>
-<details id="refine" hidden><summary>Filters and sorting</summary><div class="flow">
+<label class="city-pick">Browse in <select id="city"></select></label>
+</div>
+<form id="search"><input aria-label="Search restaurants, cuisines or dishes" type="search" maxlength="80" placeholder="Find food, cuisines, or restaurants"><button class="primary">Search</button></form>
+<details id="refine" hidden><summary>Filters and sorting</summary><div class="flow refine-grid">
 <label>Diet <select id="diet"><option value="">My diet</option><option value="veg">Vegetarian</option><option value="jain">Jain</option><option value="eggetarian">Eggetarian</option></select></label>
 <label>From ₹<input type="number" id="minPrice" min="0" max="2147483647"></label><label>Up to ₹<input type="number" id="maxPrice" min="0" max="2147483647"></label><label>Max spice (0–5)<input type="number" id="maxSpice" min="0" max="5"></label><label>Min stars<input type="number" id="minRestaurantRating" min="0" max="5"></label><label>Within minutes<input type="number" id="maxEtaMinutes" min="0" max="2147483647"></label>
 <label>Sort <select id="sort"><option>Recommended</option><option>Price</option><option>Rating</option><option>Fastest</option></select></label>
@@ -97,13 +103,15 @@
 <label>Order budget in ₹ (optional)<input name="budget" type="number" min="1" max="2147483647" step="1"></label>
 <button disabled class="primary remote">Create account</button></form></section>
 <section hidden id="Cart"><h1>Your cart</h1><div class="panel"><div id="basket">No verified cart available.</div>
+<div class="flow cart-actions">
 <button data-page="Discover">Browse restaurants</button>
-<button data-page="Genie" class="primary">Review in Genie →</button></div></section>
+<button data-page="Genie" class="primary">Review in Genie →</button>
+</div></div></section>
 <section hidden id="Orders"><h1>Track an order</h1><div class="panel">
 <div id="history"></div><form id="track"><label>Order ID<input required maxlength="100" autocomplete="off"></label>
 <button disabled class="primary remote">Check status</button></form>
 <div id="status">No order loaded</div>
-<label><input id="cancelCheck" type="checkbox" disabled> I want to cancel this order.</label>
+<label class="cancel-confirm"><input id="cancelCheck" type="checkbox" disabled> I want to cancel this order.</label>
 <button id="cancel" disabled>Cancel order</button></div></section>
 </main>
 <dialog aria-labelledby="title" aria-describedby="hint"><form method="dialog"><button autofocus>Close ×</button></form><h2 id="title"></h2><p id="hint"></p><div id="menu"></div></dialog>
