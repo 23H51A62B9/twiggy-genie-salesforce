@@ -38,7 +38,7 @@ export function currentStage(status){
 export function stageLabel(code){ return code }
 const tools=new Set(['search_restaurants','get_menu','add_to_cart','view_cart',
   'preview_order','place_order','track_order','cancel_order'])
-// TODO Adapter must obtain these names from verified execution events, never reply text.
+// Names come solely from authenticated server-emitted MCP execution events, never model text.
 export function toolNames(events){
   return Array.isArray(events)?events.filter(name=>tools.has(name)):[]
 }

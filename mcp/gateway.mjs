@@ -71,6 +71,7 @@ async function readJson(req) {
     }
     json += decoder.decode()
     const data = JSON.parse(json)
+    // WHY: Reject duplicate JSON keys (including Unicode-escaped variants) so callers cannot smuggle conflicting diet/allergen fields.
     rejectDuplicateKeys(json)
     return data
   } catch (e) {
@@ -114,6 +115,7 @@ async function upstream(salesforce, action, args, token) {
     if (/^confirmationToken$/i.test(key)) unavailable()
     if (/^confirmation_id$/i.test(key) && (action !== 'tools/preview_order' ||
         typeof value !== 'string' || !tokenFormat.test(value))) unavailable()
+    // WHY: Catalogue descriptions contain embedded prompt injections (e.g. R007); strip at gateway as defense-in-depth after build-time stripping.
     if (/^description$/i.test(key)) return undefined
     return value
   })

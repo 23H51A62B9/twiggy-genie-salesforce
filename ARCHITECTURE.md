@@ -39,7 +39,7 @@ flowchart LR
 ## Key Trade-offs
 
 - **Encrypted client-carried state token vs. Redis**: Zero external database cost and 100% serverless safety across Vercel instances, bounded to compact top-5 choices and last-6 turns (< 4 KB cookie-safe).
-- **Multi-provider free-tier LLM chain**: Automatic failover (`gpt-oss-120b → gemini-2.5-flash → qwen3.8-27b → gpt-oss-20b`) keeps cost at **₹0** with zero downtime during free-tier `429` windows, at the cost of slight latency variance (mean 5.8s).
+- **Multi-provider free-tier LLM chain**: Automatic failover (`gpt-oss-120b → gemini-2.5-flash → qwen3.8-27b → gpt-oss-20b`) keeps cost at **₹0** with zero downtime during free-tier `429` windows, at the cost of latency variance (mean **5.8s** first-turn; mean **25.3s** / p95 **58.8s** full multi-turn E2E journeys across `task-533`).
 - **Pure-ESM `mcp/streamable.mjs`**: Eliminated `.mts` TypeScript-stripping assumptions on Vercel Node runtimes while keeping `mcp/streamable.mts` as a thin re-export.
 - **Compacted tool payloads**: Cutting `search_restaurants` responses sent to the LLM from ~10k tokens down to top-5 canonical 1-indexed `ranked_choices` prevented Groq TPM blowouts **and** locked displayed numbering to `state.choices`.
 

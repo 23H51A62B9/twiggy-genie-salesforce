@@ -1,5 +1,5 @@
-// Deterministic validation of LLM text against authoritative MCP / Salesforce results.
-// Never replaces valid AI reasoning; intervenes ONLY when generated language contradicts facts.
+// WHY: Deterministic post-generation guard prevents hallucinated totals, quantities, fake confirmations,
+// empty-cart false claims, or mixed allergens from ever reaching the user over authoritative MCP data.
 
 const ALLERGEN_LABELS = {
   peanut: 'peanut',

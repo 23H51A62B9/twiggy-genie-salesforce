@@ -66,6 +66,7 @@ export function packState(state,userHash,secret){
     uncertain:Boolean(state.uncertain),
   }
   const iv=randomBytes(12)
+  // WHY: Binding userHash as AES-GCM AAD prevents one user's encrypted thread cookie/token from ever decrypting under another bearer.
   const cipher=createCipheriv('aes-256-gcm',key,iv)
   cipher.setAAD(Buffer.from(userHash,'hex'))
   const encrypted=Buffer.concat([cipher.update(JSON.stringify(payload),'utf8'),cipher.final()])
@@ -300,6 +301,7 @@ function collectChoicesFromTool(name,args,result,searchQuery,searchSort,cart,off
   return null
 }
 
+// WHY: Drop transient filters (cuisine/query/minSpice/maxPrice/rating) on topic or city switches while keeping explicit chat allergen exclusions.
 function isTopicSwitch(prevSearch,nextQuery,nextFilters){
   if(!prevSearch) return false
   const prevCuisine=String(prevSearch.filters?.cuisine??'').toLowerCase()

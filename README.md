@@ -84,17 +84,36 @@ No real personal credentials are stored or committed. To test manually in Incogn
 2. Enter any synthetic email (e.g. `demo.user@example.invalid`), a 12+ character password, a delivery address, city (e.g. `Pune`), diet (`veg`), and explicit allergens (or `none`).
 3. Alternatively, use `POST /api/eval/token` for stateless API/MCP testing.
 
+## Feature Status
+
+| Requirement | Status | Summary |
+|---|---|---|
+| M1 Auth & Profile | ✅ Done | Signup, login, logout, address, diet, allergens, default budget, `409 EMAIL_ALREADY_EXISTS`, `HttpOnly; Secure; SameSite=Strict` cookies, Salesforce `Twiggy_Account__c` |
+| M2 Commerce API | ✅ Done | Single-dish compound filters, ETA (`prep_minutes` + rounded-up travel at 20 km/h), 5-stage timestamp simulator (`PLACED → ACCEPTED → PREPARING → OUT_FOR_DELIVERY → DELIVERED` + `CANCELLED`), all 9 closed restaurants blocked |
+| M3 MCP Server | ✅ Done | Official `@modelcontextprotocol/sdk` v1.32.3 stateless Streamable HTTP at `/mcp`, 8 exact tools with typed `inputSchema`/`outputSchema`, Bearer auth, CORS for Inspector, single-use unexpired `confirmation_id` |
+| M4 Genie Agent | ✅ Done | Genuine free-tier LLM tool-calling over `/mcp`, multi-turn edits, AES-256-GCM cross-instance state, clarifying questions, deterministic `validator.mjs`, explicit `yes`/`approve budget` gates |
+| M5 Guardrails in Code | ✅ Done | Diet hierarchy, allergen aliases, closed restaurants, 8 prompt injections stripped twice + tagged `untrusted_data`, `₹2,000` vs `₹2,001`, BUG-02 (`₹150` vs `₹2,100`), cross-user isolation, replay & concurrency locks |
+| M6 Evals | ✅ Done | **27 completed live E2E journeys** (`15 official` + `12 supplemental`), **0 constraint violations**, **0 false success claims**, **₹0** cost |
+| G1–G3 | ✅ Done | G1 NDJSON streaming tool trace; G2 order-history preference recall; G3 automatic 20s live order tracking pushed into Genie chat |
+| Bonus | ✅ 4 Working | Hinglish conversational ordering, Web Speech mic + toggleable TTS voice output, IST time-of-day chips, Open-Meteo city weather chips (silent fallback) |
+
 ## Local Development
+
+Copy [.env.example](.env.example) to a private `.env` (never commit `.env*`) and fill only placeholder-free credentials in your local environment:
 
 ```powershell
 node scripts/catalog.mjs --check   # Verify 6 city resources & reject 19 invalid fixtures
-node --test                        # Run 90 unit & contract tests
+node --test                        # Run 97 unit & contract tests
 node frontend/server.mjs           # Offline reference browser at http://127.0.0.1:4173
 npm start                          # Connected local HTTPS gateway at https://127.0.0.1:4443
 ```
 
-## Documentation & AI Usage Log
+## AI Usage Log
+- **Development assistance**: Codex and Antigravity/Gemini assisted with code review, Apex/Node implementation, test automation, eval harnesses, Vercel serverless packaging, and documentation. Full disclosure: [docs/AI_USAGE.md](docs/AI_USAGE.md).
+- **Runtime models (`task-533`, ₹0 free tier)**: `gemini/gemini-2.5-flash` (57 calls), `groq/openai/gpt-oss-120b` (44 calls), `groq/qwen/qwen3.8-27b` (15 calls), `groq/openai/gpt-oss-20b` (11 calls) — 127 total calls with zero paid billing.
+
+## Documentation
 - [Architecture, data model, trade-offs & Q&A](ARCHITECTURE.md)
-- [Evaluation summary](evals/results.md) & [raw 40-intent live JSON](evals/live-results.json)
+- [Evaluation summary](evals/results.md) & [raw live JSON](evals/live-results.json)
 - [API contract](docs/api.md) & [live gateway notes](docs/live-gateway.md)
 - [AI disclosure / usage log](docs/AI_USAGE.md)
