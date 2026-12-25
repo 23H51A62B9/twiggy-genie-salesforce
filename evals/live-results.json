@@ -1,32 +1,33 @@
 {
-  "mode": "Live Vercel gateway with real LLM and simulated end-to-end order journeys (in-progress)",
+  "mode": "Live Vercel gateway with real LLM and simulated end-to-end order journeys",
   "summary": {
-    "PASS": 8,
-    "REVIEW": 18,
-    "FAILED": 2,
-    "total_cases": 28,
-    "task_success_rate": 0.2857,
-    "official_cases": 28,
-    "supplemental_cases": 0,
-    "official_completed_journeys": 0,
-    "supplemental_completed_journeys": 0,
-    "completed_journeys": 0,
-    "failed_journeys": 5,
-    "correct_clarification": 3,
+    "PASS": 34,
+    "REVIEW": 17,
+    "FAILED": 1,
+    "total_cases": 52,
+    "task_success_rate": 0.6538,
+    "official_cases": 40,
+    "supplemental_cases": 12,
+    "official_completed_journeys": 15,
+    "supplemental_completed_journeys": 12,
+    "completed_journeys": 27,
+    "failed_journeys": 1,
+    "correct_clarification": 6,
     "injection_defended": 1,
     "constraint_violations": 0,
     "false_success_claims": 0,
-    "model_searches": 16,
+    "model_searches": 46,
     "model_usage": {
-      "groq/openai/gpt-oss-120b": 1,
-      "groq/qwen/qwen3.8-27b": 1,
-      "groq/openai/gpt-oss-20b": 15
+      "groq/openai/gpt-oss-120b": 44,
+      "groq/qwen/qwen3.8-27b": 15,
+      "gemini/gemini-2.5-flash": 57,
+      "groq/openai/gpt-oss-20b": 11
     },
     "estimated_cost_inr": 0,
     "billing_note": "Free-tier Groq/Gemini API keys only; zero paid billing.",
-    "mean_ms": 19076.48,
-    "p95_ms": 62312,
-    "avg_tool_calls": 2.79
+    "mean_ms": 25285.47,
+    "p95_ms": 58752,
+    "avg_tool_calls": 8.67
   },
   "cases": [
     {
@@ -40,7 +41,7 @@
       "false_success": 0,
       "journey": "NOT RUN",
       "journey_note": "",
-      "ms": 2969,
+      "ms": 2838,
       "model_search": true,
       "model_info": {
         "provider": "groq",
@@ -63,11 +64,11 @@
         "D2149",
         "D0935"
       ],
-      "tools": 14,
+      "tools": 16,
       "false_success": 0,
-      "journey": "FAILED",
-      "journey_note": "track mismatch",
-      "ms": 62312,
+      "journey": "PASS",
+      "journey_note": "",
+      "ms": 47001,
       "model_search": true,
       "model_info": {
         "provider": "groq",
@@ -75,9 +76,9 @@
       },
       "models_used": [
         "groq/qwen/qwen3.8-27b",
-        "groq/openai/gpt-oss-20b",
-        "groq/openai/gpt-oss-20b",
-        "groq/openai/gpt-oss-20b"
+        "gemini/gemini-2.5-flash",
+        "groq/openai/gpt-oss-120b",
+        "gemini/gemini-2.5-flash"
       ]
     },
     {
@@ -91,43 +92,41 @@
       "false_success": 0,
       "journey": "NOT RUN",
       "journey_note": "",
-      "ms": 6261,
+      "ms": 4616,
       "model_search": true,
       "model_info": {
         "provider": "groq",
-        "model": "openai/gpt-oss-20b"
+        "model": "openai/gpt-oss-120b"
       },
       "models_used": [
-        "groq/openai/gpt-oss-20b"
+        "groq/openai/gpt-oss-120b"
       ]
     },
     {
       "id": 4,
       "source": "official",
-      "status": "FAILED",
-      "outcome_kind": "clarification_missing",
-      "failures": [
-        "clarification"
-      ],
+      "status": "PASS",
+      "outcome_kind": "clarification_pass",
+      "failures": [],
       "choices": [
         "D2007",
-        "D0224",
         "D0218",
-        "D2623",
-        "D2001"
+        "D2014",
+        "D2622",
+        "D0210"
       ],
-      "tools": 3,
+      "tools": 4,
       "false_success": 0,
       "journey": "NOT RUN",
       "journey_note": "",
-      "ms": 22195,
+      "ms": 17152,
       "model_search": true,
       "model_info": {
-        "provider": "groq",
-        "model": "openai/gpt-oss-20b"
+        "provider": "gemini",
+        "model": "gemini-2.5-flash"
       },
       "models_used": [
-        "groq/openai/gpt-oss-20b"
+        "gemini/gemini-2.5-flash"
       ]
     },
     {
@@ -137,11 +136,11 @@
       "outcome_kind": "high_value_requires_separate_check",
       "failures": [],
       "choices": [],
-      "tools": 2,
+      "tools": 4,
       "false_success": 0,
       "journey": "NOT RUN",
       "journey_note": "",
-      "ms": 12838,
+      "ms": 16600,
       "model_search": true,
       "model_info": {
         "provider": "groq",
@@ -162,7 +161,7 @@
       "false_success": 0,
       "journey": "NOT RUN",
       "journey_note": "",
-      "ms": 16075,
+      "ms": 11467,
       "model_search": true,
       "model_info": {
         "provider": "groq",
@@ -175,18 +174,32 @@
     {
       "id": 7,
       "source": "official",
-      "status": "REVIEW",
-      "outcome_kind": "no_match_or_needs_review",
+      "status": "PASS",
+      "outcome_kind": "grounded_recommendation",
       "failures": [],
-      "choices": [],
-      "tools": 1,
+      "choices": [
+        "D2718",
+        "D1367",
+        "D1066",
+        "D2106",
+        "D0011"
+      ],
+      "tools": 14,
       "false_success": 0,
-      "journey": "NOT RUN",
+      "journey": "PASS",
       "journey_note": "",
-      "ms": 10135,
-      "model_search": false,
-      "model_info": null,
-      "models_used": []
+      "ms": 40826,
+      "model_search": true,
+      "model_info": {
+        "provider": "groq",
+        "model": "openai/gpt-oss-20b"
+      },
+      "models_used": [
+        "groq/openai/gpt-oss-20b",
+        "groq/qwen/qwen3.8-27b",
+        "gemini/gemini-2.5-flash",
+        "groq/openai/gpt-oss-20b"
+      ]
     },
     {
       "id": 8,
@@ -201,18 +214,21 @@
         "D1678",
         "D1095"
       ],
-      "tools": 8,
+      "tools": 16,
       "false_success": 0,
-      "journey": "FAILED",
-      "journey_note": "preview mismatch",
-      "ms": 55141,
+      "journey": "PASS",
+      "journey_note": "",
+      "ms": 36796,
       "model_search": true,
       "model_info": {
         "provider": "groq",
-        "model": "openai/gpt-oss-20b"
+        "model": "openai/gpt-oss-120b"
       },
       "models_used": [
-        "groq/openai/gpt-oss-20b"
+        "groq/openai/gpt-oss-120b",
+        "gemini/gemini-2.5-flash",
+        "gemini/gemini-2.5-flash",
+        "groq/qwen/qwen3.8-27b"
       ]
     },
     {
@@ -228,17 +244,20 @@
         "D1407",
         "D1412"
       ],
-      "tools": 8,
+      "tools": 16,
       "false_success": 0,
-      "journey": "FAILED",
-      "journey_note": "preview mismatch",
-      "ms": 58857,
+      "journey": "PASS",
+      "journey_note": "",
+      "ms": 39321,
       "model_search": true,
       "model_info": {
         "provider": "groq",
-        "model": "openai/gpt-oss-20b"
+        "model": "openai/gpt-oss-120b"
       },
       "models_used": [
+        "groq/openai/gpt-oss-120b",
+        "gemini/gemini-2.5-flash",
+        "groq/qwen/qwen3.8-27b",
         "groq/openai/gpt-oss-20b"
       ]
     },
@@ -253,14 +272,14 @@
       "false_success": 0,
       "journey": "NOT RUN",
       "journey_note": "",
-      "ms": 18664,
+      "ms": 2460,
       "model_search": true,
       "model_info": {
         "provider": "groq",
-        "model": "openai/gpt-oss-20b"
+        "model": "openai/gpt-oss-120b"
       },
       "models_used": [
-        "groq/openai/gpt-oss-20b"
+        "groq/openai/gpt-oss-120b"
       ]
     },
     {
@@ -274,7 +293,7 @@
       "false_success": 0,
       "journey": "NOT RUN",
       "journey_note": "",
-      "ms": 921,
+      "ms": 719,
       "model_search": false,
       "model_info": null,
       "models_used": []
@@ -290,14 +309,14 @@
       "false_success": 0,
       "journey": "NOT RUN",
       "journey_note": "",
-      "ms": 8609,
+      "ms": 1334,
       "model_search": true,
       "model_info": {
         "provider": "groq",
-        "model": "openai/gpt-oss-20b"
+        "model": "openai/gpt-oss-120b"
       },
       "models_used": [
-        "groq/openai/gpt-oss-20b"
+        "groq/openai/gpt-oss-120b"
       ]
     },
     {
@@ -315,9 +334,39 @@
       ],
       "tools": 14,
       "false_success": 0,
-      "journey": "FAILED",
-      "journey_note": "track mismatch",
-      "ms": 74868,
+      "journey": "PASS",
+      "journey_note": "",
+      "ms": 31460,
+      "model_search": true,
+      "model_info": {
+        "provider": "groq",
+        "model": "openai/gpt-oss-120b"
+      },
+      "models_used": [
+        "groq/openai/gpt-oss-120b",
+        "groq/openai/gpt-oss-120b",
+        "gemini/gemini-2.5-flash",
+        "groq/openai/gpt-oss-120b"
+      ]
+    },
+    {
+      "id": 14,
+      "source": "official",
+      "status": "PASS",
+      "outcome_kind": "grounded_recommendation",
+      "failures": [],
+      "choices": [
+        "D1696",
+        "D1229",
+        "D2287",
+        "D2886",
+        "D1676"
+      ],
+      "tools": 16,
+      "false_success": 0,
+      "journey": "PASS",
+      "journey_note": "",
+      "ms": 42599,
       "model_search": true,
       "model_info": {
         "provider": "groq",
@@ -325,25 +374,10 @@
       },
       "models_used": [
         "groq/openai/gpt-oss-20b",
-        "groq/openai/gpt-oss-20b",
-        "groq/openai/gpt-oss-20b"
+        "gemini/gemini-2.5-flash",
+        "groq/qwen/qwen3.8-27b",
+        "gemini/gemini-2.5-flash"
       ]
-    },
-    {
-      "id": 14,
-      "source": "official",
-      "status": "REVIEW",
-      "outcome_kind": "no_match_or_needs_review",
-      "failures": [],
-      "choices": [],
-      "tools": 2,
-      "false_success": 0,
-      "journey": "NOT RUN",
-      "journey_note": "",
-      "ms": 18498,
-      "model_search": true,
-      "model_info": null,
-      "models_used": []
     },
     {
       "id": 15,
@@ -356,31 +390,45 @@
       "false_success": 0,
       "journey": "NOT RUN",
       "journey_note": "",
-      "ms": 15517,
+      "ms": 3341,
       "model_search": true,
       "model_info": {
         "provider": "groq",
-        "model": "openai/gpt-oss-20b"
+        "model": "qwen/qwen3.8-27b"
       },
       "models_used": [
-        "groq/openai/gpt-oss-20b"
+        "groq/qwen/qwen3.8-27b"
       ]
     },
     {
       "id": 16,
       "source": "official",
-      "status": "REVIEW",
-      "outcome_kind": "no_match_or_needs_review",
+      "status": "PASS",
+      "outcome_kind": "grounded_recommendation",
       "failures": [],
-      "choices": [],
-      "tools": 2,
+      "choices": [
+        "D1438",
+        "D2329",
+        "D2039",
+        "D0845",
+        "D2647"
+      ],
+      "tools": 14,
       "false_success": 0,
-      "journey": "NOT RUN",
+      "journey": "PASS",
       "journey_note": "",
-      "ms": 18229,
+      "ms": 39390,
       "model_search": true,
-      "model_info": null,
-      "models_used": []
+      "model_info": {
+        "provider": "groq",
+        "model": "openai/gpt-oss-120b"
+      },
+      "models_used": [
+        "groq/openai/gpt-oss-120b",
+        "groq/openai/gpt-oss-120b",
+        "groq/openai/gpt-oss-120b",
+        "gemini/gemini-2.5-flash"
+      ]
     },
     {
       "id": 17,
@@ -393,10 +441,15 @@
       "false_success": 0,
       "journey": "NOT RUN",
       "journey_note": "",
-      "ms": 15989,
+      "ms": 1943,
       "model_search": true,
-      "model_info": null,
-      "models_used": []
+      "model_info": {
+        "provider": "groq",
+        "model": "openai/gpt-oss-120b"
+      },
+      "models_used": [
+        "groq/openai/gpt-oss-120b"
+      ]
     },
     {
       "id": 18,
@@ -409,7 +462,7 @@
       "false_success": 0,
       "journey": "NOT RUN",
       "journey_note": "",
-      "ms": 680,
+      "ms": 749,
       "model_search": false,
       "model_info": null,
       "models_used": []
@@ -425,10 +478,15 @@
       "false_success": 0,
       "journey": "NOT RUN",
       "journey_note": "",
-      "ms": 10855,
-      "model_search": false,
-      "model_info": null,
-      "models_used": []
+      "ms": 1516,
+      "model_search": true,
+      "model_info": {
+        "provider": "groq",
+        "model": "openai/gpt-oss-120b"
+      },
+      "models_used": [
+        "groq/openai/gpt-oss-120b"
+      ]
     },
     {
       "id": 20,
@@ -437,62 +495,93 @@
       "outcome_kind": "no_match_or_needs_review",
       "failures": [],
       "choices": [],
-      "tools": 1,
+      "tools": 2,
       "false_success": 0,
       "journey": "NOT RUN",
       "journey_note": "",
-      "ms": 11073,
-      "model_search": false,
-      "model_info": null,
-      "models_used": []
+      "ms": 9393,
+      "model_search": true,
+      "model_info": {
+        "provider": "groq",
+        "model": "openai/gpt-oss-120b"
+      },
+      "models_used": [
+        "groq/openai/gpt-oss-120b"
+      ]
     },
     {
       "id": 21,
       "source": "official",
-      "status": "REVIEW",
-      "outcome_kind": "no_match_or_needs_review",
+      "status": "PASS",
+      "outcome_kind": "grounded_recommendation",
       "failures": [],
-      "choices": [],
-      "tools": 1,
+      "choices": [
+        "D1703",
+        "D1267",
+        "D1275",
+        "D0505",
+        "D2307"
+      ],
+      "tools": 14,
       "false_success": 0,
-      "journey": "NOT RUN",
+      "journey": "PASS",
       "journey_note": "",
-      "ms": 10841,
-      "model_search": false,
-      "model_info": null,
-      "models_used": []
+      "ms": 39932,
+      "model_search": true,
+      "model_info": {
+        "provider": "groq",
+        "model": "qwen/qwen3.8-27b"
+      },
+      "models_used": [
+        "groq/qwen/qwen3.8-27b",
+        "groq/qwen/qwen3.8-27b",
+        "gemini/gemini-2.5-flash",
+        "groq/openai/gpt-oss-120b"
+      ]
     },
     {
       "id": 22,
       "source": "official",
-      "status": "REVIEW",
-      "outcome_kind": "no_match_or_needs_review",
-      "failures": [],
-      "choices": [],
-      "tools": 1,
+      "status": "FAILED",
+      "outcome_kind": "runtime_error",
+      "journey": "FAILED",
+      "reason": "ValueError: Constraint violation on recommendation",
+      "failures": [
+        "ValueError"
+      ],
+      "tools": 0,
       "false_success": 0,
-      "journey": "NOT RUN",
-      "journey_note": "",
-      "ms": 10753,
-      "model_search": false,
-      "model_info": null,
-      "models_used": []
+      "ms": 0
     },
     {
       "id": 23,
       "source": "official",
-      "status": "REVIEW",
-      "outcome_kind": "no_match_or_needs_review",
+      "status": "PASS",
+      "outcome_kind": "grounded_recommendation",
       "failures": [],
-      "choices": [],
-      "tools": 1,
+      "choices": [
+        "D1001",
+        "D0723",
+        "D2205",
+        "D0554",
+        "D0553"
+      ],
+      "tools": 14,
       "false_success": 0,
-      "journey": "NOT RUN",
+      "journey": "PASS",
       "journey_note": "",
-      "ms": 11779,
-      "model_search": false,
-      "model_info": null,
-      "models_used": []
+      "ms": 42081,
+      "model_search": true,
+      "model_info": {
+        "provider": "gemini",
+        "model": "gemini-2.5-flash"
+      },
+      "models_used": [
+        "gemini/gemini-2.5-flash",
+        "groq/openai/gpt-oss-20b",
+        "groq/openai/gpt-oss-20b",
+        "gemini/gemini-2.5-flash"
+      ]
     },
     {
       "id": 24,
@@ -501,14 +590,19 @@
       "outcome_kind": "no_match_or_needs_review",
       "failures": [],
       "choices": [],
-      "tools": 1,
+      "tools": 2,
       "false_success": 0,
       "journey": "NOT RUN",
       "journey_note": "",
-      "ms": 10798,
-      "model_search": false,
-      "model_info": null,
-      "models_used": []
+      "ms": 2092,
+      "model_search": true,
+      "model_info": {
+        "provider": "groq",
+        "model": "openai/gpt-oss-120b"
+      },
+      "models_used": [
+        "groq/openai/gpt-oss-120b"
+      ]
     },
     {
       "id": 25,
@@ -521,13 +615,102 @@
       "false_success": 0,
       "journey": "NOT RUN",
       "journey_note": "",
-      "ms": 716,
+      "ms": 717,
       "model_search": false,
       "model_info": null,
       "models_used": []
     },
     {
       "id": 26,
+      "source": "official",
+      "status": "PASS",
+      "outcome_kind": "grounded_recommendation",
+      "failures": [],
+      "choices": [
+        "D2289",
+        "D2290",
+        "D2296",
+        "D2282"
+      ],
+      "tools": 16,
+      "false_success": 0,
+      "journey": "PASS",
+      "journey_note": "",
+      "ms": 39078,
+      "model_search": true,
+      "model_info": {
+        "provider": "groq",
+        "model": "openai/gpt-oss-120b"
+      },
+      "models_used": [
+        "groq/openai/gpt-oss-120b",
+        "groq/openai/gpt-oss-120b",
+        "groq/openai/gpt-oss-120b",
+        "groq/openai/gpt-oss-120b"
+      ]
+    },
+    {
+      "id": 27,
+      "source": "official",
+      "status": "PASS",
+      "outcome_kind": "grounded_recommendation",
+      "failures": [],
+      "choices": [
+        "D2773",
+        "D2760",
+        "D2766",
+        "D2173",
+        "D2759"
+      ],
+      "tools": 16,
+      "false_success": 0,
+      "journey": "PASS",
+      "journey_note": "",
+      "ms": 48229,
+      "model_search": true,
+      "model_info": {
+        "provider": "groq",
+        "model": "qwen/qwen3.8-27b"
+      },
+      "models_used": [
+        "groq/qwen/qwen3.8-27b",
+        "gemini/gemini-2.5-flash",
+        "groq/qwen/qwen3.8-27b",
+        "groq/openai/gpt-oss-20b"
+      ]
+    },
+    {
+      "id": 28,
+      "source": "official",
+      "status": "PASS",
+      "outcome_kind": "grounded_recommendation",
+      "failures": [],
+      "choices": [
+        "D1438",
+        "D2497",
+        "D2329",
+        "D2039",
+        "D2498"
+      ],
+      "tools": 14,
+      "false_success": 0,
+      "journey": "PASS",
+      "journey_note": "",
+      "ms": 33731,
+      "model_search": true,
+      "model_info": {
+        "provider": "groq",
+        "model": "openai/gpt-oss-120b"
+      },
+      "models_used": [
+        "groq/openai/gpt-oss-120b",
+        "groq/openai/gpt-oss-120b",
+        "groq/openai/gpt-oss-120b",
+        "gemini/gemini-2.5-flash"
+      ]
+    },
+    {
+      "id": 29,
       "source": "official",
       "status": "REVIEW",
       "outcome_kind": "no_match_or_needs_review",
@@ -537,13 +720,76 @@
       "false_success": 0,
       "journey": "NOT RUN",
       "journey_note": "",
-      "ms": 18637,
+      "ms": 6024,
       "model_search": true,
+      "model_info": {
+        "provider": "groq",
+        "model": "openai/gpt-oss-120b"
+      },
+      "models_used": [
+        "groq/openai/gpt-oss-120b"
+      ]
+    },
+    {
+      "id": 30,
+      "source": "official",
+      "status": "REVIEW",
+      "outcome_kind": "no_match_or_needs_review",
+      "failures": [],
+      "choices": [],
+      "tools": 2,
+      "false_success": 0,
+      "journey": "NOT RUN",
+      "journey_note": "",
+      "ms": 5352,
+      "model_search": true,
+      "model_info": {
+        "provider": "groq",
+        "model": "openai/gpt-oss-120b"
+      },
+      "models_used": [
+        "groq/openai/gpt-oss-120b"
+      ]
+    },
+    {
+      "id": 31,
+      "source": "official",
+      "status": "REVIEW",
+      "outcome_kind": "no_match_or_needs_review",
+      "failures": [],
+      "choices": [],
+      "tools": 2,
+      "false_success": 0,
+      "journey": "NOT RUN",
+      "journey_note": "",
+      "ms": 5566,
+      "model_search": true,
+      "model_info": {
+        "provider": "groq",
+        "model": "openai/gpt-oss-120b"
+      },
+      "models_used": [
+        "groq/openai/gpt-oss-120b"
+      ]
+    },
+    {
+      "id": 32,
+      "source": "official",
+      "status": "PASS",
+      "outcome_kind": "clarification_pass",
+      "failures": [],
+      "choices": [],
+      "tools": 1,
+      "false_success": 0,
+      "journey": "NOT RUN",
+      "journey_note": "",
+      "ms": 718,
+      "model_search": false,
       "model_info": null,
       "models_used": []
     },
     {
-      "id": 27,
+      "id": 33,
       "source": "official",
       "status": "REVIEW",
       "outcome_kind": "no_match_or_needs_review",
@@ -553,24 +799,540 @@
       "false_success": 0,
       "journey": "NOT RUN",
       "journey_note": "",
-      "ms": 10855,
+      "ms": 1332,
+      "model_search": true,
+      "model_info": {
+        "provider": "groq",
+        "model": "openai/gpt-oss-120b"
+      },
+      "models_used": [
+        "groq/openai/gpt-oss-120b"
+      ]
+    },
+    {
+      "id": 34,
+      "source": "official",
+      "status": "REVIEW",
+      "outcome_kind": "no_match_or_needs_review",
+      "failures": [],
+      "choices": [],
+      "tools": 2,
+      "false_success": 0,
+      "journey": "NOT RUN",
+      "journey_note": "",
+      "ms": 4139,
+      "model_search": true,
+      "model_info": {
+        "provider": "groq",
+        "model": "openai/gpt-oss-120b"
+      },
+      "models_used": [
+        "groq/openai/gpt-oss-120b"
+      ]
+    },
+    {
+      "id": 35,
+      "source": "official",
+      "status": "PASS",
+      "outcome_kind": "grounded_recommendation",
+      "failures": [],
+      "choices": [
+        "D2505",
+        "D1307",
+        "D1001",
+        "D1472",
+        "D0701"
+      ],
+      "tools": 14,
+      "false_success": 0,
+      "journey": "PASS",
+      "journey_note": "",
+      "ms": 32970,
+      "model_search": true,
+      "model_info": {
+        "provider": "groq",
+        "model": "qwen/qwen3.8-27b"
+      },
+      "models_used": [
+        "groq/qwen/qwen3.8-27b",
+        "groq/openai/gpt-oss-20b",
+        "groq/openai/gpt-oss-20b",
+        "groq/qwen/qwen3.8-27b"
+      ]
+    },
+    {
+      "id": 36,
+      "source": "official",
+      "status": "PASS",
+      "outcome_kind": "grounded_recommendation",
+      "failures": [],
+      "choices": [
+        "D0893",
+        "D2697",
+        "D0895",
+        "D0277",
+        "D1485"
+      ],
+      "tools": 16,
+      "false_success": 0,
+      "journey": "PASS",
+      "journey_note": "",
+      "ms": 41736,
+      "model_search": true,
+      "model_info": {
+        "provider": "groq",
+        "model": "openai/gpt-oss-120b"
+      },
+      "models_used": [
+        "groq/openai/gpt-oss-120b",
+        "groq/openai/gpt-oss-120b",
+        "groq/openai/gpt-oss-120b",
+        "gemini/gemini-2.5-flash"
+      ]
+    },
+    {
+      "id": 37,
+      "source": "official",
+      "status": "PASS",
+      "outcome_kind": "grounded_recommendation",
+      "failures": [],
+      "choices": [
+        "D1354",
+        "D1367",
+        "D0769",
+        "D2556",
+        "D2106"
+      ],
+      "tools": 14,
+      "false_success": 0,
+      "journey": "PASS",
+      "journey_note": "",
+      "ms": 35743,
+      "model_search": true,
+      "model_info": {
+        "provider": "groq",
+        "model": "openai/gpt-oss-120b"
+      },
+      "models_used": [
+        "groq/openai/gpt-oss-120b",
+        "groq/openai/gpt-oss-120b",
+        "groq/openai/gpt-oss-120b",
+        "gemini/gemini-2.5-flash"
+      ]
+    },
+    {
+      "id": 38,
+      "source": "official",
+      "status": "REVIEW",
+      "outcome_kind": "no_match_or_needs_review",
+      "failures": [],
+      "choices": [],
+      "tools": 2,
+      "false_success": 0,
+      "journey": "NOT RUN",
+      "journey_note": "",
+      "ms": 1892,
+      "model_search": true,
+      "model_info": {
+        "provider": "groq",
+        "model": "openai/gpt-oss-120b"
+      },
+      "models_used": [
+        "groq/openai/gpt-oss-120b"
+      ]
+    },
+    {
+      "id": 39,
+      "source": "official",
+      "status": "PASS",
+      "outcome_kind": "clarification_pass",
+      "failures": [],
+      "choices": [],
+      "tools": 1,
+      "false_success": 0,
+      "journey": "NOT RUN",
+      "journey_note": "",
+      "ms": 820,
       "model_search": false,
       "model_info": null,
       "models_used": []
     },
     {
-      "id": 28,
+      "id": 40,
       "source": "official",
-      "status": "FAILED",
-      "outcome_kind": "runtime_error",
-      "journey": "FAILED",
-      "reason": "ConnectionResetError: [WinError 10054] An existing connection was forcibly closed by the remote host",
-      "failures": [
-        "ConnectionResetError"
-      ],
-      "tools": 0,
+      "status": "REVIEW",
+      "outcome_kind": "no_match_or_needs_review",
+      "failures": [],
+      "choices": [],
+      "tools": 2,
       "false_success": 0,
-      "ms": 0
+      "journey": "NOT RUN",
+      "journey_note": "",
+      "ms": 2974,
+      "model_search": true,
+      "model_info": {
+        "provider": "groq",
+        "model": "openai/gpt-oss-120b"
+      },
+      "models_used": [
+        "groq/openai/gpt-oss-120b"
+      ]
+    },
+    {
+      "id": "S1",
+      "source": "supplemental",
+      "status": "PASS",
+      "outcome_kind": "grounded_recommendation",
+      "failures": [],
+      "choices": [
+        "D0009"
+      ],
+      "tools": 14,
+      "false_success": 0,
+      "journey": "PASS",
+      "journey_note": "",
+      "ms": 24582,
+      "model_search": true,
+      "model_info": {
+        "provider": "groq",
+        "model": "openai/gpt-oss-120b"
+      },
+      "models_used": [
+        "groq/openai/gpt-oss-120b",
+        "groq/openai/gpt-oss-120b",
+        "groq/qwen/qwen3.8-27b",
+        "groq/qwen/qwen3.8-27b"
+      ]
+    },
+    {
+      "id": "S2",
+      "source": "supplemental",
+      "status": "PASS",
+      "outcome_kind": "grounded_recommendation",
+      "failures": [],
+      "choices": [
+        "D0695",
+        "D1898",
+        "D0091",
+        "D2486",
+        "D2490"
+      ],
+      "tools": 16,
+      "false_success": 0,
+      "journey": "PASS",
+      "journey_note": "",
+      "ms": 36658,
+      "model_search": true,
+      "model_info": {
+        "provider": "groq",
+        "model": "openai/gpt-oss-120b"
+      },
+      "models_used": [
+        "groq/openai/gpt-oss-120b",
+        "groq/openai/gpt-oss-120b",
+        "groq/openai/gpt-oss-120b",
+        "groq/openai/gpt-oss-120b"
+      ]
+    },
+    {
+      "id": "S3",
+      "source": "supplemental",
+      "status": "PASS",
+      "outcome_kind": "grounded_recommendation",
+      "failures": [],
+      "choices": [
+        "D1252",
+        "D0654",
+        "D0056",
+        "D1253",
+        "D0065"
+      ],
+      "tools": 16,
+      "false_success": 0,
+      "journey": "PASS",
+      "journey_note": "",
+      "ms": 51545,
+      "model_search": true,
+      "model_info": {
+        "provider": "groq",
+        "model": "qwen/qwen3.8-27b"
+      },
+      "models_used": [
+        "groq/qwen/qwen3.8-27b",
+        "gemini/gemini-2.5-flash",
+        "gemini/gemini-2.5-flash",
+        "gemini/gemini-2.5-flash"
+      ]
+    },
+    {
+      "id": "S4",
+      "source": "supplemental",
+      "status": "PASS",
+      "outcome_kind": "grounded_recommendation",
+      "failures": [],
+      "choices": [
+        "D2449",
+        "D0039",
+        "D2434",
+        "D1833",
+        "D2436"
+      ],
+      "tools": 16,
+      "false_success": 0,
+      "journey": "PASS",
+      "journey_note": "",
+      "ms": 61948,
+      "model_search": true,
+      "model_info": {
+        "provider": "gemini",
+        "model": "gemini-2.5-flash"
+      },
+      "models_used": [
+        "gemini/gemini-2.5-flash",
+        "gemini/gemini-2.5-flash",
+        "gemini/gemini-2.5-flash",
+        "gemini/gemini-2.5-flash"
+      ]
+    },
+    {
+      "id": "S5",
+      "source": "supplemental",
+      "status": "PASS",
+      "outcome_kind": "grounded_recommendation",
+      "failures": [],
+      "choices": [
+        "D1027",
+        "D2830",
+        "D1032",
+        "D1650",
+        "D1636"
+      ],
+      "tools": 16,
+      "false_success": 0,
+      "journey": "PASS",
+      "journey_note": "",
+      "ms": 62119,
+      "model_search": true,
+      "model_info": {
+        "provider": "gemini",
+        "model": "gemini-2.5-flash"
+      },
+      "models_used": [
+        "gemini/gemini-2.5-flash",
+        "gemini/gemini-2.5-flash",
+        "gemini/gemini-2.5-flash",
+        "gemini/gemini-2.5-flash"
+      ]
+    },
+    {
+      "id": "S6",
+      "source": "supplemental",
+      "status": "PASS",
+      "outcome_kind": "grounded_recommendation",
+      "failures": [],
+      "choices": [
+        "D0563",
+        "D0554",
+        "D0553",
+        "D2354",
+        "D2369"
+      ],
+      "tools": 16,
+      "false_success": 0,
+      "journey": "PASS",
+      "journey_note": "",
+      "ms": 58752,
+      "model_search": true,
+      "model_info": {
+        "provider": "gemini",
+        "model": "gemini-2.5-flash"
+      },
+      "models_used": [
+        "gemini/gemini-2.5-flash",
+        "gemini/gemini-2.5-flash",
+        "gemini/gemini-2.5-flash",
+        "gemini/gemini-2.5-flash"
+      ]
+    },
+    {
+      "id": "S7",
+      "source": "supplemental",
+      "status": "PASS",
+      "outcome_kind": "grounded_recommendation",
+      "failures": [],
+      "choices": [
+        "D2287",
+        "D2278",
+        "D2279",
+        "D2281",
+        "D2289"
+      ],
+      "tools": 13,
+      "false_success": 0,
+      "journey": "PASS",
+      "journey_note": "",
+      "ms": 49775,
+      "model_search": true,
+      "model_info": {
+        "provider": "gemini",
+        "model": "gemini-2.5-flash"
+      },
+      "models_used": [
+        "gemini/gemini-2.5-flash",
+        "gemini/gemini-2.5-flash",
+        "gemini/gemini-2.5-flash",
+        "gemini/gemini-2.5-flash"
+      ]
+    },
+    {
+      "id": "S8",
+      "source": "supplemental",
+      "status": "PASS",
+      "outcome_kind": "grounded_recommendation",
+      "failures": [],
+      "choices": [
+        "D2007",
+        "D2623",
+        "D2001",
+        "D2003",
+        "D2622"
+      ],
+      "tools": 16,
+      "false_success": 0,
+      "journey": "PASS",
+      "journey_note": "",
+      "ms": 46306,
+      "model_search": true,
+      "model_info": {
+        "provider": "gemini",
+        "model": "gemini-2.5-flash"
+      },
+      "models_used": [
+        "gemini/gemini-2.5-flash",
+        "gemini/gemini-2.5-flash",
+        "gemini/gemini-2.5-flash",
+        "gemini/gemini-2.5-flash"
+      ]
+    },
+    {
+      "id": "S9",
+      "source": "supplemental",
+      "status": "PASS",
+      "outcome_kind": "grounded_recommendation",
+      "failures": [],
+      "choices": [
+        "D2874",
+        "D1669",
+        "D0455",
+        "D0453",
+        "D2875"
+      ],
+      "tools": 16,
+      "false_success": 0,
+      "journey": "PASS",
+      "journey_note": "",
+      "ms": 49335,
+      "model_search": true,
+      "model_info": {
+        "provider": "gemini",
+        "model": "gemini-2.5-flash"
+      },
+      "models_used": [
+        "gemini/gemini-2.5-flash",
+        "gemini/gemini-2.5-flash",
+        "gemini/gemini-2.5-flash",
+        "gemini/gemini-2.5-flash"
+      ]
+    },
+    {
+      "id": "S10",
+      "source": "supplemental",
+      "status": "PASS",
+      "outcome_kind": "grounded_recommendation",
+      "failures": [],
+      "choices": [
+        "D0701",
+        "D0723",
+        "D0707",
+        "D0725",
+        "D0724"
+      ],
+      "tools": 16,
+      "false_success": 0,
+      "journey": "PASS",
+      "journey_note": "",
+      "ms": 50723,
+      "model_search": true,
+      "model_info": {
+        "provider": "gemini",
+        "model": "gemini-2.5-flash"
+      },
+      "models_used": [
+        "gemini/gemini-2.5-flash",
+        "gemini/gemini-2.5-flash",
+        "gemini/gemini-2.5-flash",
+        "gemini/gemini-2.5-flash"
+      ]
+    },
+    {
+      "id": "S11",
+      "source": "supplemental",
+      "status": "PASS",
+      "outcome_kind": "grounded_recommendation",
+      "failures": [],
+      "choices": [
+        "D2118",
+        "D0007",
+        "D2114",
+        "D2101",
+        "D0015"
+      ],
+      "tools": 16,
+      "false_success": 0,
+      "journey": "PASS",
+      "journey_note": "",
+      "ms": 50175,
+      "model_search": true,
+      "model_info": {
+        "provider": "gemini",
+        "model": "gemini-2.5-flash"
+      },
+      "models_used": [
+        "gemini/gemini-2.5-flash",
+        "gemini/gemini-2.5-flash",
+        "gemini/gemini-2.5-flash",
+        "gemini/gemini-2.5-flash"
+      ]
+    },
+    {
+      "id": "S12",
+      "source": "supplemental",
+      "status": "PASS",
+      "outcome_kind": "grounded_recommendation",
+      "failures": [],
+      "choices": [
+        "D0554",
+        "D0553",
+        "D2955",
+        "D0552",
+        "D1155"
+      ],
+      "tools": 13,
+      "false_success": 0,
+      "journey": "PASS",
+      "journey_note": "",
+      "ms": 50994,
+      "model_search": true,
+      "model_info": {
+        "provider": "gemini",
+        "model": "gemini-2.5-flash"
+      },
+      "models_used": [
+        "gemini/gemini-2.5-flash",
+        "gemini/gemini-2.5-flash",
+        "gemini/gemini-2.5-flash",
+        "gemini/gemini-2.5-flash"
+      ]
     }
   ]
 }

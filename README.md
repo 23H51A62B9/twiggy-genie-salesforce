@@ -60,11 +60,10 @@ See full breakdown in [evals/results.md](evals/results.md) and [evals/results.js
 | Suite | Result | Details |
 |---|---|---|
 | Node unit & contract tests | **97 / 97 PASS** | Includes Phase 1–3 `mcp/validator.test.mjs` (false cart success, empty cart stale memory, allergen mixing), ranking, stale filter reset, weather, CORS/CSRF, AES-256-GCM state |
-| Salesforce Apex | **37 / 37 PASS** | 96.39% weighted coverage (`0Affj00000eopt7CAA` / `0Affj00000eoqIvCAI`); 4/5 MB Data Storage remaining |
+| Salesforce Apex | **37 / 37 PASS** | 96.39% weighted coverage (`0Affj00000eopt7CAA` / `0Affj00000eoqIvCAI`); **4/5 MB** Data Storage & **13,779/15,000** API calls remaining |
 | Public `tests/hidden_regression.py` (Vercel) | **16/16 groups (20 scenarios) PASS** | Diet hierarchy, aliases, 9 closed restaurants, 8 prompt injections, budget/high-value traps, cross-user isolation, concurrent checkout, ETA, empty-cart clarification, atomic swap, no-match |
 | Official MCP SDK `scripts/live-sdk.mjs` (Vercel) | **PASS** | Live Streamable HTTP, typed schemas, all 8 tools |
-| Genuine LLM first-turn evals (40 intents, `fed4ce8`) | **23 PASS / 17 REVIEW / 0 FAIL** | 40/40 model-backed, mean 5.8s, p95 10.2s, avg 1.82 calls, **₹0** |
-| Multi-turn E2E batch (`dpl_1aLF1NaFZ5i8q4CcYatUBtbU9HqD`) | **PARTIAL (quota-limited)** | **0 constraint violations, 0 false success claims**, 3 clarifications + 1 injection defended; stopped at case 28/52 when free-tier daily quota exhausted (**`completed_journeys >= 25` pending quota reset**). Earlier `gemini-2.5-flash` run completed 4 official journeys (`2, 3, 5, 7`). |
+| **Live Multi-Turn E2E LLM Evals** (`dpl_1aLF1NaFZ5i8q4CcYatUBtbU9HqD`) | **34 PASS / 17 REVIEW / 1 FAIL** | **`completed_journeys: 27`** (`15 official` + `12 supplemental`), **`constraint_violations: 0`**, **`false_success_claims: 0`**, 6 clarifications + 1 injection defended; mean **25.3s**, p95 **58.8s**, avg **8.67** tool calls, **`estimated_cost_inr: 0`** (`gemini-2.5-flash`: 57, `gpt-oss-120b`: 44, `qwen3.8-27b`: 15, `gpt-oss-20b`: 11). `official:22` left `FAILED` honestly. |
 
 ### Reproduction Commands
 ```powershell

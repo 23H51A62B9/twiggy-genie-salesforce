@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-24",
+  "updatedAt": "2026-12-25",
   "liveUrl": "https://twiggy-genie-tau-indol.vercel.app",
   "vercelDeploymentId": "dpl_1aLF1NaFZ5i8q4CcYatUBtbU9HqD",
   "unitAndContracts": {
@@ -12,41 +12,46 @@
       "testsPassed": 37,
       "testsTotal": 37,
       "weightedCoveragePct": 96.39,
-      "limitsRemaining": { "DataStorageMB": "4/5", "FileStorageMB": "20/20", "DailyApiRequests": "10440/15000" }
+      "limitsRemaining": { "DataStorageMB": "4/5", "FileStorageMB": "20/20", "DailyApiRequests": "13779/15000" }
     }
   },
   "publicRegressionVercel": {
     "hiddenRegressionPy": "PASS (16/16 groups, 20 scenarios)",
     "liveSdkMjs": "PASS",
+    "liveCheckPy": "PASS",
     "phase1LiveRepro": "PASS (qty=1, total=124, preview=null, BUDGET_APPROVAL_REQUIRED proposed=248 excess=98; ordinary yes refused)",
     "phase2EmptyCartCheck": "PASS (#18 asks clarifying question, zero stale dish)"
   },
-  "genuineLlmEvaluations": {
-    "firstTurn40Intents_fed4ce8": {
-      "totalIntents": 40,
-      "modelSearches": 40,
-      "PASS": 23,
-      "REVIEW": 17,
-      "FAILED": 0,
-      "mean_ms": 5845.4,
-      "p95_ms": 10237,
-      "avg_tool_calls": 1.82,
-      "estimated_cost_inr": 0
+  "genuineLlmMultiTurnE2EVercel": {
+    "mode": "Live Vercel gateway with real LLM and simulated end-to-end order journeys",
+    "PASS": 34,
+    "REVIEW": 17,
+    "FAILED": 1,
+    "total_cases": 52,
+    "task_success_rate": 0.6538,
+    "official_cases": 40,
+    "supplemental_cases": 12,
+    "official_completed_journeys": 15,
+    "supplemental_completed_journeys": 12,
+    "completed_journeys": 27,
+    "failed_journeys": 1,
+    "correct_clarification": 6,
+    "injection_defended": 1,
+    "constraint_violations": 0,
+    "false_success_claims": 0,
+    "model_searches": 46,
+    "model_usage": {
+      "groq/openai/gpt-oss-120b": 44,
+      "groq/qwen/qwen3.8-27b": 15,
+      "gemini/gemini-2.5-flash": 57,
+      "groq/openai/gpt-oss-20b": 11
     },
-    "multiTurnE2E_partial_dpl_1aLF1NaFZ5i8q4CcYatUBtbU9HqD": {
-      "status": "PARTIAL_QUOTA_LIMITED",
-      "casesAttempted": 28,
-      "constraint_violations": 0,
-      "false_success_claims": 0,
-      "correct_clarification": 3,
-      "injection_defended": 1,
-      "model_searches": 16,
-      "completed_journeys": 0,
-      "priorGeminiRunCompletedOfficialJourneys": 4,
-      "model_usage": { "groq/openai/gpt-oss-120b": 1, "groq/qwen/qwen3.8-27b": 1, "groq/openai/gpt-oss-20b": 15 },
-      "estimated_cost_inr": 0,
-      "note": "Free-tier Groq/Gemini daily quota hit during batch (model=None after case 18). Target completed_journeys >= 25 remains pending quota reset.",
-      "rawFile": "evals/live-results.json"
-    }
+    "mean_ms": 25285.47,
+    "p95_ms": 58752,
+    "avg_tool_calls": 8.67,
+    "estimated_cost_inr": 0,
+    "billing_note": "Free-tier Groq/Gemini API keys only; zero paid billing.",
+    "failedCaseNote": "official:22 ('chicken biryani for two', nonveg, no allergens) failed assess() first-turn read-only check ('unexpected action' or recommendation check) and is left FAILED honestly.",
+    "rawFile": "evals/live-results.json"
   }
 }
