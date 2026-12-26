@@ -13,7 +13,9 @@ Supersedes earlier local-only checklists for deployment **`dpl_4j1bLctAdyaU9eCaE
 | Guardrails | DONE | `tests/hidden_regression.py` **16/16 groups (20 scenarios) PASS** (representative adversarial suite), `0` constraint violations, `0` false success claims |
 | Evaluations | DONE | `evals/live-results.json`: **40/40 official** (`29 PASS / 9 REVIEW / 2 FAILED` due to `WinError 10054`, `22` single-pass journeys, `₹0`); `evals/retry-results.json`: `official:16, 26` + `S1, S2, S4` `PASS` (`27` distinct verified E2E journeys) |
 | Engineering & docs | DONE | `102/102` Node tests, `catalog.mjs --check` OK, `py_compile` OK, `README.md`, `ARCHITECTURE.md`, `evals/results.md`, `docs/AI_USAGE.md` updated |
-| Live Chrome DevTools 5-viewport check | BLOCKED | `chrome_devtools` MCP could not locate `DevToolsActivePort`; `frontend/frontend.test.mjs` static/DOM checks passed **19/19** |
+| Live headless Chromium CDP 5-viewport QA | DONE | **33/33 PASS** (`0` console/page errors, `360×800`–`1920×1080` zero overflow), fixed Instant Demo click bug (`fac69d9`) + CSS nits (`61ec158`), sanitized screenshots in ignored `qa-screenshots/acceptance/` |
+| Latency & deterministic qty QA | DONE | `36s` LLM failover budget (`b1ba5e7`), `15s` read-only SF timeout, deterministic single-item qty edits (`abda43f`); `official:35` `18.7s` (down from `314.9s`), `official:22` `22.1s`, `hidden_regression.py` `16/16 PASS`, `live_check.py` `PASS` on `dpl_BQpBsDyteDmChh7Moh29DvLiK1xc` |
+| Review intents audit | DONE | All 9 `REVIEW` intents (`1, 5, 10, 17, 20, 24, 31, 34, 38`) mathematically confirmed against `data/twiggy_genie_v1` as genuine missing-coord/catalogue/soy-allergen gaps |
 
 ## Live milestone on 24 December 2026
 
