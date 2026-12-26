@@ -76,7 +76,7 @@ export function createSession(send=fetch){
   const browser=send===fetch
   let token
   return {...client,connected:true,genieAvailable:true,async call(operation,input,onEvent){
-    const issue=['signup','login','eval/token'].includes(operation)
+    const issue=['signup','login','demo','eval/token'].includes(operation)
     const publicRead=operation==='weather'
     if(!issue && !publicRead && ((!browser&&!token) || (!['profile','profile/update','logout','history'].includes(operation) && operation!=='genie' && !tools.has(operation)))) throw Error('Unauthorized')
     const path=tools.has(operation)?'tools/'+operation:operation
@@ -128,6 +128,13 @@ export function createSession(send=fetch){
        !(Date.parse(data.expiresAt)>Date.now())) throw Error('Invalid session')
     token=data.token
     return {expiresAt:data.expiresAt}
+  },async issueMcpToken(input){
+    const response=await send('/api/eval/token',{method:'POST',redirect:'error',cache:'no-store',credentials:'omit',
+      headers:{'content-type':'application/json'},body:JSON.stringify(input)})
+    if(!response.ok) throw Object.assign(Error('Could not generate MCP bearer token (HTTP '+response.status+').'),{safe:true})
+    const data=await response.json()
+    if(typeof data?.token!=='string' || !/^[a-f0-9]{64}$/.test(data.token)) throw Object.assign(Error('Invalid token response.'),{safe:true})
+    return data.token
   }}
 }
 

@@ -50,6 +50,24 @@ return async(req,res)=>{
     const chatCookie=(value,age)=>res.appendHeader('set-cookie','__Host-twiggy-chat='+value+'; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age='+age)
     const readChatCookie=()=>/(?:^|; *)__Host-twiggy-chat=([A-Za-z0-9._-]+)(?:;|$)/.exec(req.headers.cookie??'')?.[1]
     const request=new Request(origin+req.url,{method:'POST',headers,body:Readable.toWeb(req),duplex:'half'})
+    if(req.url==='/api/demo'){
+      if(!browser){res.writeHead(403);return res.end()}
+      // Fresh isolated Bengaluru veg account per click — NEVER a shared account.
+      const demoRes=await handler(new Request(origin+'/api/eval/token',{
+        method:'POST',
+        headers:{'content-type':'application/json'},
+        body:JSON.stringify({city:'Bengaluru',diet:'veg',allergens:[],budget:500})
+      }))
+      if(!demoRes.ok){
+        res.writeHead(demoRes.status,{'content-type':'application/json'})
+        return res.end(await demoRes.text())
+      }
+      const {token,expiresAt}=await demoRes.json()
+      cookie(token,Math.max(0,Math.floor((Date.parse(expiresAt)-Date.now())/1000)))
+      chatCookie('',0)
+      res.setHeader('content-type','application/json')
+      return res.end(JSON.stringify({expiresAt,demo:true}))
+    }
     if(req.url==='/api/weather'){
       if(!/^application\/json(?:;|$)/i.test(headers.get('content-type')??'')) throw Error()
       let size=0

@@ -78,11 +78,12 @@ python -u evals/run_evals.py --authorized-live-origin https://twiggy-genie-tau-i
 - **Before**: Pune veg, peanut allergy, ₹150 budget → Gulab Jamun (Special) ₹124 → *"Make it two."* → Genie claimed qty 2 / ₹248 while actual cart stayed qty 1 / ₹124 with preview still active; empty cart after remove + refresh hallucinated Rasmalai.
 - **After**: Added `mcp/validator.mjs` (`validateAndGroundReply`), authoritative post-mutation `view_cart` checks, preview suspension + explicit `budgetChallenge` rendering, per-turn mutation dedup, empty-cart clarifying check, and `__Host-twiggy-chat` cookie clearing on Cart/Profile edits. Re-verified live on `dpl_1aLF1NaFZ5i8q4CcYatUBtbU9HqD` (`qty=1, total=124, preview=null, proposed=248, excess=98`, ordinary `yes` refused).
 
-## Test Accounts
-No real personal credentials are stored or committed. To test manually in Incognito on https://twiggy-genie-tau-indol.vercel.app:
-1. Open **Profile → Register**.
-2. Enter any synthetic email (e.g. `demo.user@example.invalid`), a 12+ character password, a delivery address, city (e.g. `Pune`), diet (`veg`), and explicit allergens (or `none`).
-3. Alternatively, use `POST /api/eval/token` for stateless API/MCP testing.
+## Test Accounts & 1-Click Instant Demo
+No real personal credentials are stored or committed. On https://twiggy-genie-tau-indol.vercel.app:
+1. **1-Click Instant Demo**: On **Profile**, click **Try Instant Demo (Isolated Bengaluru · Veg)** — calls `POST /api/demo` to create a brand-new isolated Bengaluru · Veg session (`₹500` budget, `HttpOnly; Secure; SameSite=Strict` cookie; never shared).
+2. **Use in Claude / MCP Inspector panel**: Open the collapsible **Use in Claude / MCP Inspector** section under **Profile** to copy the `/mcp` URL, generate a fresh in-memory isolated bearer token via `/api/eval/token`, or copy the ready-to-paste Claude Desktop / Cursor JSON snippet.
+3. **Full Signup / Login**: Under **Profile → Register**, enter any synthetic email (e.g. `demo.user@example.invalid`), a 12+ character password, delivery address, city, diet, and explicit allergens (or `none`).
+4. **API / MCP Testing**: Use `POST /api/eval/token` directly for Bearer-only stateless testing (never sets cookies).
 
 ## Feature Status
 

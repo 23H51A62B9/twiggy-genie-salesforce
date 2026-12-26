@@ -78,6 +78,10 @@
 <div id="grid"></div>
 </section>
 <section hidden id="Profile"><h1>Your profile</h1>
+<div id="demoCard" class="panel demo-card" hidden>
+<div class="split"><div><h2>Instant Demo</h2><p>Creates a brand-new isolated Bengaluru · Veg session (₹500 budget). Zero shared accounts.</p></div>
+<button type="button" id="demoBtn" class="primary">Try Instant Demo (Isolated Bengaluru · Veg)</button></div>
+</div>
 <div id="tabs" hidden><button id="signin">Sign in</button> <button id="register">Register</button></div>
 <button id="logout" hidden>Sign out</button>
 <form id="login" class="panel" method="post" hidden>
@@ -101,7 +105,19 @@
 <label>Longitude<input name="lng" type="number" min="-180" max="180" step="any"></label>
 </details>
 <label>Order budget in ₹ (optional)<input name="budget" type="number" min="1" max="2147483647" step="1"></label>
-<button disabled class="primary remote">Create account</button></form></section>
+<button disabled class="primary remote">Create account</button></form>
+<details id="mcpConnect" class="panel mcp-panel" hidden>
+<summary>Use in Claude / MCP Inspector</summary>
+<p>Connect any Streamable HTTP MCP client using a fresh isolated bearer token. Tokens stay in browser memory only and are never saved to storage.</p>
+<label>MCP Endpoint URL<input id="mcpUrl" readonly value=""></label>
+<div class="flow"><button type="button" id="mcpCopyUrl">Copy URL</button><button type="button" id="mcpGenBtn" class="primary">Generate Fresh MCP Bearer Token</button></div>
+<div id="mcpTokenBox" hidden>
+<label>Bearer Token (1-hour isolated session)<input id="mcpTokenOut" type="password" readonly autocomplete="off"></label>
+<div class="flow"><button type="button" id="mcpToggleTok">Show token</button><button type="button" id="mcpCopyTok">Copy token</button><button type="button" id="mcpClearTok">Clear</button></div>
+</div>
+<label>Claude Desktop / Cursor JSON snippet<textarea id="mcpSnippet" readonly rows="8"></textarea></label>
+<button type="button" id="mcpCopyJson">Copy JSON</button>
+</details></section>
 <section hidden id="Cart"><h1>Your cart</h1><div class="panel"><div id="basket">No verified cart available.</div>
 <div class="flow cart-actions">
 <button data-page="Discover">Browse restaurants</button>

@@ -202,4 +202,23 @@ test('editorial design system, tabular nums, reduced motion, contrast and zero e
   }
   for(const [fg,bg] of [['#1e6b4f','#edf7f1'],['#174f3b','#edf7f1'],['#991b1b','#fee2e2'],['#275a46','#ffffff'],['#c2410c','#ffffff']])
     assert.ok((luminance(bg)+.05)/(luminance(fg)+.05)>=4.5,fg+' on '+bg)
+  assert.match(html,/id="demoBtn"/)
+  assert.match(html,/id="mcpConnect"/)
+  assert.match(html,/id="mcpGenBtn"/)
+  assert.match(html,/id="mcpSnippet"/)
+})
+test('1-click demo and issueMcpToken keep tokens isolated',async()=>{
+  const session=createSession(async(path,options)=>{
+    if(path==='/api/demo'){
+      assert.equal(options.credentials,'omit')
+      return Response.json({token:'e'.repeat(64),expiresAt:future,demo:true})
+    }
+    if(path==='/api/eval/token'){
+      assert.equal(options.credentials,'omit')
+      return Response.json({token:'d'.repeat(64)})
+    }
+    throw Error('unexpected '+path)
+  })
+  assert.equal((await session.call('demo',{})).expiresAt,future)
+  assert.equal(await session.issueMcpToken({city:'Bengaluru',diet:'veg',allergens:[]}),'d'.repeat(64))
 })

@@ -549,6 +549,26 @@ input[type=checkbox]{width:17px;height:17px;vertical-align:middle;accent-color:v
 .cart-actions{margin-top:16px}
 #login .primary,#preferences .primary{display:block;width:100%;margin-top:18px}
 #tabs button{min-width:110px}
+.demo-card{
+  background:linear-gradient(135deg,#fffaf3,#fff0df);
+  border:1.5px solid #ebb98c;
+}
+.demo-card h2{margin-bottom:4px}
+.demo-card p{margin:0;max-width:440px}
+.mcp-panel summary{font-size:16px;color:#813208}
+.mcp-panel p{margin:8px 0 12px}
+.mcp-panel textarea{
+  width:100%;
+  border:1px solid var(--line);
+  border-radius:12px;
+  padding:10px 12px;
+  background:#faf5ef;
+  font:12.5px/1.45 ui-monospace,SFMono-Regular,Consolas,monospace;
+}
+.mcp-panel input[readonly]{
+  background:#faf5ef;
+  font:13px/1.4 ui-monospace,SFMono-Regular,Consolas,monospace;
+}
 summary{cursor:pointer;font-weight:650}
 h1[tabindex="-1"]:focus{outline:0}
 dialog{width:min(94%,620px);overflow-wrap:anywhere}

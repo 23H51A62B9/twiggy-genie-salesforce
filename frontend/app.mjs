@@ -56,6 +56,8 @@ function controls(){
   $('#register').setAttribute('aria-pressed',String(registering))
   $('#restart').hidden=!live
   $('#tabs').hidden=!client.connected || live
+  if($('#demoCard')) $('#demoCard').hidden=!client.connected || live
+  if($('#mcpConnect')) $('#mcpConnect').hidden=!client.connected
   $('#preferences').hidden=client.connected && !live && !registering
   $('#addressLabel').hidden=!client.connected
   put($('#preferences .primary'),live?'Save preferences':'Create account')
@@ -630,6 +632,65 @@ if(client.connected){
   $('#signin').onclick=()=>{registering=false;controls()}
   $('#register').onclick=()=>{registering=true;controls()}
   $('#logout').onclick=()=>request('logout',{},()=>location.reload())
+  const mcpUrl=globalThis.location.origin+'/mcp'
+  if($('#mcpUrl')) $('#mcpUrl').value=mcpUrl
+  let mcpToken=''
+  const renderMcpSnippet=()=>{
+    if(!$('#mcpSnippet')) return
+    $('#mcpSnippet').value=JSON.stringify({
+      mcpServers:{
+        'twiggy-genie':{
+          url:mcpUrl,
+          headers:{Authorization:'Bearer '+(mcpToken||'<GENERATE_OR_PASTE_TOKEN>')}
+        }
+      }
+    },null,2)
+  }
+  renderMcpSnippet()
+  const copyText=async(val,label)=>{
+    try{
+      if(!navigator.clipboard?.writeText) throw Error()
+      await navigator.clipboard.writeText(val)
+      message(label+' copied.')
+    }catch{message('Copy unavailable in this browser. Select the text manually.')}
+  }
+  if($('#demoBtn')) $('#demoBtn').onclick=()=>request('demo',{},()=>{
+    signedIn()
+    message('Instant Demo started — isolated Bengaluru · Veg session (₹500 budget).')
+  })
+  if($('#mcpCopyUrl')) $('#mcpCopyUrl').onclick=()=>copyText(mcpUrl,'MCP endpoint URL')
+  if($('#mcpCopyJson')) $('#mcpCopyJson').onclick=()=>copyText($('#mcpSnippet').value,'MCP JSON snippet')
+  if($('#mcpCopyTok')) $('#mcpCopyTok').onclick=()=>mcpToken&&copyText(mcpToken,'MCP bearer token')
+  if($('#mcpToggleTok')) $('#mcpToggleTok').onclick=()=>{
+    const field=$('#mcpTokenOut')
+    field.type=field.type==='password'?'text':'password'
+    put($('#mcpToggleTok'),field.type==='password'?'Show token':'Hide token')
+  }
+  if($('#mcpClearTok')) $('#mcpClearTok').onclick=()=>{
+    mcpToken=''
+    $('#mcpTokenOut').value=''
+    $('#mcpTokenOut').type='password'
+    put($('#mcpToggleTok'),'Show token')
+    $('#mcpTokenBox').hidden=true
+    renderMcpSnippet()
+    message('MCP bearer token cleared from memory.')
+  }
+  if($('#mcpGenBtn')) $('#mcpGenBtn').onclick=async()=>{
+    if(busy) return
+    busy=true;controls()
+    try{
+      const p={city:'Bengaluru',diet:'veg',allergens:[],budget:500}
+      mcpToken=await client.issueMcpToken(p)
+      $('#mcpTokenOut').value=mcpToken
+      $('#mcpTokenOut').type='password'
+      put($('#mcpToggleTok'),'Show token')
+      $('#mcpTokenBox').hidden=false
+      renderMcpSnippet()
+      message('Fresh isolated MCP bearer token generated (in memory only, 1h expiry).')
+    }catch(e){
+      message(e?.safe?e.message:'Could not generate MCP bearer token.')
+    }finally{busy=false;controls()}
+  }
   $('#locate').onclick=()=>{
     if(!navigator.geolocation)return message('Location is unavailable on this device.')
     navigator.geolocation.getCurrentPosition(({coords})=>{
