@@ -47,6 +47,7 @@ const message=s=>{
 const money=n=>'₹'+n.toLocaleString('en-IN')
 const checked=id=>$(id).checked
 function controls(){
+  for(const b of all('#search button,#filters button,nav [data-page]')) b.disabled=busy
   for(const b of all('.remote')) b.disabled=!live || busy
   $('#chat button').disabled=!live || !client.genieAvailable || busy
   $('#preferences .primary').disabled=$('#preferences button').disabled=!client.connected || busy
@@ -153,6 +154,15 @@ function menu(r){
   }
   if(live) request('get_menu',{restaurantId:r.id,filters:activeFilters},result=>display(result.dishes))
   else display(r.dishes)
+}
+$('#clearFilters').onclick=()=>{
+  $('#search').reset()
+  for(const el of all('#refine input,#refine select')){
+    if(el.type==='checkbox')el.checked=false
+    else if(el.tagName==='SELECT')el.selectedIndex=0
+    else el.value=''
+  }
+  $('#filters button').click()
 }
 function draw(items){
   const grid=$('#grid')
@@ -299,6 +309,14 @@ $('#preferences').onsubmit=e=>{
   request(live?'profile/update':'signup',{...(!live&&{email:data.get('email'),password:data.get('password')}),address:data.get('address').trim(),...(lat?{lat:Number(lat),lng:Number(lng)}:{}),city:data.get('city'),diet:data.get('diet'),allergens:choices.includes('none')?[]:choices,
     ...(data.get('budget')?{budget:Number(data.get('budget'))}:{})},signedIn)
 }
+const activityLabels={
+  view_cart:'Checking your cart',search_restaurants:'Finding matching dishes',
+  get_menu:'Checking menu and preferences',add_to_cart:'Updating your cart',
+  preview_order:'Preparing your order summary',place_order:'Submitting your confirmed order',
+  track_order:'Checking delivery progress',cancel_order:'Requesting cancellation'
+}
+const statuses={PLACED:'Order received',ACCEPTED:'Restaurant confirmed',PREPARING:'Being prepared',
+  OUT_FOR_DELIVERY:'On the way',DELIVERED:'Delivered',CANCELLED:'Cancelled'}
 $('#chat').onsubmit=e=>{
   e.preventDefault()
   if(!live || !client.genieAvailable || busy) return
@@ -325,10 +343,11 @@ $('#chat').onsubmit=e=>{
     thread=reply.thread
     const steps=toolNames(reply.executedTools)
     const activity=document.createElement('details')
-    activity.append(node('summary','Activity · '+steps.length+' steps'),node('small',steps.join(' → ')))
+    activity.append(node('summary','Activity · '+steps.length+' steps'))
+    activity.append(node('small',steps.map(step=>activityLabels[step]+' · '+step).join(' → ')))
     $('#turns').append(activity,
       node('p','Genie · '+reply.text))
-    for(const d of reply.choices??[]) $('#turns').append(dishCard(d,d.restaurant))
+    for(const d of reply.choices??[]) $('#turns').append(dishCard(d,d.restaurant,reply.portions))
     $('#turns').scrollTop=$('#turns').scrollHeight
     if(box.value.trim()===text) box.value=''
     if(!reply.preview)box.focus()
@@ -360,7 +379,7 @@ $('#chat').onsubmit=e=>{
       spoken.lang='en-IN'
       speechSynthesis.speak(spoken)
     }
-  },event=>put(progressText,event.tool?'Calling '+event.tool:event.status)).finally(()=>progress.remove?.())
+  },event=>put(progressText,event.tool?(activityLabels[event.tool]??'Working…'):event.status)).finally(()=>progress.remove?.())
 }
 function lines(target,data,withTotal=true){
   target.replaceChildren()
@@ -373,6 +392,14 @@ function overview(data){
     const el=$('#'+key)
     put(el,flag===true?'Checked':flag===false?'Blocked':'Unknown')
     el.setAttribute?.('data-state',flag===true?'ok':flag===false?'bad':'unknown')
+  }
+  $('#quote').hidden=false
+  const cap=data?.spendingLimit!=null?data.spendingLimit-Number(Boolean(data.exclusive)):data?.defaultBudget
+  $('#budgetMeter').hidden=cap==null
+  if(cap!=null){
+    $('#spent').max=Math.max(1,cap)
+    $('#spent').value=data.total
+    put($('#available'),money(data.total)+' of '+money(cap)+' · '+money(Math.abs(cap-data.total))+(data.total>cap?' over budget':' remaining'))
   }
   put($('#itemTitle'),'Your cart')
   if(data?.items.length) lines($('#overview'),data,false)
@@ -429,6 +456,7 @@ function resetPreview(){
   clearInterval(timer)
   $('#review').hidden=true
   $('#review').classList?.remove('high-value')
+  $('#confirmationWindow').hidden=true
   preview=null
   second=false
   put($('#place'),'Yes, place order')
@@ -445,6 +473,7 @@ function review(p,reconfirm=false){
   $('#review').hidden=false
   $('#review').classList?.toggle('high-value',Boolean(reconfirm||p.requires_high_value_confirmation))
   if(p.cart.defaultBudget!=null&&p.cart.total>p.cart.defaultBudget)message('Above your default budget. This preview still needs your order confirmation.')
+  $('#confirmationWindow').hidden=false
   preview=p
   second=reconfirm
   overview(p.cart)
@@ -499,17 +528,32 @@ function showOrder(result){
   order=result
   if(!cart?.items.length){
     overview(order?.cart ?? cart)
-    if(order?.cart) put($('#itemTitle'),'Order items')
+    if(order?.cart){
+      put($('#itemTitle'),'Order #'+order.orderId.slice(-6))
+      $('#quote').hidden=true
+      $('#budgetMeter').hidden=true
+      $('#confirmationWindow').hidden=true
+    }
   }
   $('#cancelCheck').checked=false
-  put($('#status'),order?[order.orderId,order.status,order.cart?.etaMinutes!=null?order.cart.etaMinutes+' min':null].filter(Boolean).join(' · '):'No order loaded')
-  put($('#tracking'),order?'Last reported · '+$('#status').textContent:'No verified order')
+  put($('#status'),order?['#'+order.orderId.slice(-6),statuses[order.status]??order.status,order.cart?.etaMinutes!=null?order.cart.etaMinutes+' min':null].filter(Boolean).join(' · '):'No order loaded')
+  if(order){
+    const details=node('details','')
+    details.append(node('summary','Order details'),node('small',order.status+' · '+order.orderId))
+    $('#status').append(details)
+  }
+  put($('#tracking'),order?'Last reported · '+$('#status').firstChild.textContent:'No verified order')
+  if(order){
+    const detail=node('details','')
+    detail.append(node('summary','Status code'),node('small',order.status))
+    $('#tracking').append(detail)
+  }
   const index=currentStage(order?.status)
   const progress=$('#progress')
   progress.hidden=index<0
   progress.replaceChildren()
   if(index>=0) stages.forEach((code,i)=>{
-    const step=node('li',stageLabel(code,order.status))
+    const step=node('li',statuses[code]??stageLabel(code,order.status))
     if(i<index) step.setAttribute('data-done','true')
     if(i===index) step.setAttribute('aria-current','step')
     progress.append(step)
@@ -580,7 +624,7 @@ function spiceMeter(level){
   wrap.append(node('span','Spice '+n+'/5'))
   return wrap
 }
-function dishCard(d,r){
+function dishCard(d,r,quantity=1){
   const row=node('article','')
   const head=document.createElement('div')
   head.className='dish-head'
@@ -603,8 +647,14 @@ function dishCard(d,r){
     none.className='allergen-pill none'
     pills.append(none)
   }
-  row.append(head,meta,pills,
-    action('Add '+d.name,()=>request('add_to_cart',{dishId:d.id,restaurantId:r.id,quantity:1},showCart)))
+  row.append(head,meta,pills)
+  if(quantity>1)row.append(node('strong',quantity+' portions · '+money(quantity*d.price)))
+  const actions=node('div','')
+  actions.className='dish-actions'
+  actions.append(action('Add '+(quantity>1?quantity+' × ':'')+d.name,
+    ()=>request('add_to_cart',{dishId:d.id,restaurantId:r.id,quantity},showCart)))
+  if(r?.id && r.is_open)actions.append(action('View menu',()=>menu(r)))
+  row.append(actions)
   return row
 }
 function loadOrders(){
@@ -612,7 +662,7 @@ function loadOrders(){
     const list=$('#history')
     list.replaceChildren()
     if(!orders.length)put(list,'No recent orders.')
-    for(const o of orders)list.append(action(o.status+' · '+money(o.cart.total)+' · '+new Date(o.createdAt).toLocaleDateString(),()=>showOrder(o)))
+    for(const o of orders)list.append(action((statuses[o.status]??o.status)+' · '+money(o.cart.total)+' · '+new Date(o.createdAt).toLocaleDateString(),()=>showOrder(o)))
     const recent=orders.find(o=>o.status==='DELIVERED')
     if(recent) list.append(action('Reorder last delivered meal',()=>request('add_to_cart',{mode:'reorder',orderId:recent.orderId},result=>{showCart(result);page('Cart')})))
     showOrder(orders[0])
@@ -757,7 +807,7 @@ if(client.connected){
     pushedStatuses.set(result.orderId,result.status)
     if(!prev||prev===result.status) return
     const eta=result.cart?.etaMinutes!=null?' · ETA ~'+result.cart.etaMinutes+' min':''
-    const update=node('p','Live order update · '+result.orderId+' moved from '+prev+' to '+result.status+eta)
+    const update=node('p','Live order update · '+'#'+result.orderId.slice(-6)+' · '+(statuses[result.status]??result.status)+eta)
     update.className='status-update'
     $('#turns').append(update)
     $('#turns').scrollTop=$('#turns').scrollHeight

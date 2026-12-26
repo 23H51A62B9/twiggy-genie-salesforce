@@ -50,16 +50,23 @@ export function rank(restaurants,sort,cart,offset=0,query=''){
     if(!r.is_open || (cart.restaurantId && cart.restaurantId!==r.id))continue
     for(const d of r.matchingDishes??[]){
       if(d.restaurant_id!==r.id||!Number.isSafeInteger(d.price)||!Array.isArray(d.allergens))continue
-      options.push({...d,restaurantId:r.id,restaurant:{id:r.id,name:r.name,cuisine:r.cuisine,rating:r.rating}})
+      options.push({...d,restaurantId:r.id,restaurant:{id:r.id,is_open:r.is_open,name:r.name,cuisine:r.cuisine,rating:r.rating}})
     }
   }
   const score=d=>sort==='rating'?-(d.rating??0):d[sort]??Infinity
   const q=normalizeMatch(query)
+  const seen=new Set()
   return options.sort((a,b)=>{
     if(q){
       const ma=dishMatchScore(a.name,q), mb=dishMatchScore(b.name,q)
       if(ma!==mb) return mb-ma
     }
     return score(a)-score(b)||b.rating-a.rating||a.price-b.price||a.id.localeCompare(b.id)
+  }).filter(d=>{
+    const key=JSON.stringify([d.restaurantId,normalizeMatch(d.name),d.price,d.veg_type,
+      d.jain_friendly,d.spice_level,[...d.allergens].sort(),d.etaMinutes])
+    if(seen.has(key))return false
+    seen.add(key)
+    return true
   }).slice(offset,offset+5)
 }

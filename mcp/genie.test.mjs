@@ -165,3 +165,51 @@ test('topic and city switches drop stale search filters while keeping chat aller
   assert.doesNotMatch(r2.text,/\*\*/)
   assert.match(r2.text,/Rasmalai/)
 })
+
+test('two portions use distinct eligible catalogue choices, totals and read-only tools',async()=>{
+  const origin='https://localhost'
+  const dish={restaurant_id:'R001',name:'Chicken Biryani',price:228,allergens:[],veg_type:'nonveg',rating:4.5}
+  const handler=createTwiggyHandler(origin,async req=>{
+    switch(req.url.split('/').pop()){
+      case 'profile':return Response.json({city:'Hyderabad',diet:'nonveg',allergens:[]})
+      case 'history':return Response.json({orders:[]})
+      case 'view_cart':return Response.json({version:0,items:[],total:0,defaultBudget:500})
+      case 'search_restaurants':return Response.json({restaurants:[{id:'R001',name:'Test Kitchen',is_open:true,matchingDishes:[
+        {...dish,id:'D0001'},{...dish,id:'D0002'},{...dish,id:'D0003',name:'Family pack',price:300}
+      ]}]})
+      default:throw Error('unexpected action')
+    }
+  })
+  const plan=async()=>({provider:'groq',model:'test',message:{role:'assistant',tool_calls:[
+    {id:'c1',type:'function',function:{name:'search_restaurants',arguments:'{"query":"chicken biryani"}'}}
+  ]}})
+  plan.kind='agent'
+  plan.schemas=[]
+  const chat=genie(handler,origin,plan,{weather:async()=>null})
+  const result=await chat('Bearer '+'b'.repeat(64),'chicken biryani for two',()=>{})
+  assert.equal(result.choices.length,1)
+  assert.match(result.text,/₹456/)
+  assert.match(result.text,/Cross-contact/)
+  assert.deepEqual(result.executedTools,['view_cart','search_restaurants'])
+})
+
+test('fresh agent reads delivered history and tracks through MCP without a model round trip',async()=>{
+  const origin='https://localhost'
+  const order={orderId:'a'.repeat(18),status:'DELIVERED',cart:{items:[{dishId:'D0001',name:'Biryani',quantity:2}],total:456}}
+  const handler=createTwiggyHandler(origin,async req=>{
+    switch(req.url.split('/').pop()){
+      case 'profile':return Response.json({city:'Hyderabad',diet:'nonveg',allergens:[]})
+      case 'view_cart':return Response.json({version:1,items:[],total:0})
+      case 'history':return Response.json({orders:[order]})
+      case 'track_order':return Response.json(order)
+      default:throw Error('unexpected endpoint')
+    }
+  })
+  const plan=async()=>{throw Error('unexpected model call')}
+  plan.kind='agent'
+  const ask=text=>genie(handler,origin,plan)('Bearer '+'a'.repeat(64),text,()=>{})
+  assert.match((await ask('my usual')).text,/2 x Biryani/)
+  const result=await ask('Where is my order?')
+  assert.deepEqual(result.executedTools,['view_cart','track_order'])
+  assert.equal(result.order.orderId,order.orderId)
+})

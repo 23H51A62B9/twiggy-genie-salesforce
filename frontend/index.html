@@ -46,6 +46,7 @@
 <div class="split"><h2 id="itemTitle">Your cart</h2><button id="quote" class="remote" disabled>Preview</button></div>
 <div id="overview">No verified items</div>
 <div class="split total-row"><strong>Total</strong><strong id="total">—</strong></div>
+<div id="budgetMeter" hidden><progress id="spent" aria-label="Budget used"></progress><small id="available"></small></div>
 <div class="split">Simulation <span>No payment taken</span></div>
 <hr>
 <h2>Safety checks</h2>
@@ -53,11 +54,11 @@
 <div class="split">Allergens <span id="allergens_ok" class="safety-badge">Unknown</span></div>
 <div class="split">Availability <span id="restaurant_open" class="safety-badge">Unknown</span></div>
 <hr>
-<div class="split"><h2>Confirmation</h2><strong role="timer" id="expiry">—</strong></div>
-<small>Five-minute window from server preview</small>
+<div id="confirmationWindow" hidden><div class="split"><h2>Confirmation</h2><strong role="timer" id="expiry">—</strong></div>
+<small>Five-minute window from server preview</small></div>
 <hr>
 <h2>Order status</h2>
-<p id="tracking" role="status">No verified order</p>
+<div id="tracking" role="status">No verified order</div>
 <ol id="progress" hidden></ol>
 </aside>
 </div></section>
@@ -66,7 +67,7 @@
 <h1>Discover</h1>
 <label class="city-pick">Browse in <select id="city"></select></label>
 </div>
-<form id="search"><input aria-label="Search restaurants, cuisines or dishes" type="search" maxlength="80" placeholder="Find food, cuisines, or restaurants"><button class="primary">Search</button></form>
+<form id="search"><input aria-label="Search restaurants, cuisines or dishes" type="search" maxlength="80" placeholder="Find food, cuisines, or restaurants"><button class="primary">Search</button><button type="button" id="clearFilters">Reset filters</button></form>
 <details id="refine" hidden><summary>Filters and sorting</summary><div class="flow refine-grid">
 <label>Diet <select id="diet"><option value="">My diet</option><option value="veg">Vegetarian</option><option value="jain">Jain</option><option value="eggetarian">Eggetarian</option></select></label>
 <label>From ₹<input type="number" id="minPrice" min="0" max="2147483647"></label><label>Up to ₹<input type="number" id="maxPrice" min="0" max="2147483647"></label><label>Max spice (0–5)<input type="number" id="maxSpice" min="0" max="5"></label><label>Min stars<input type="number" id="minRestaurantRating" min="0" max="5"></label><label>Within minutes<input type="number" id="maxEtaMinutes" min="0" max="2147483647"></label>
