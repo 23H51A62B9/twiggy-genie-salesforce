@@ -638,3 +638,12 @@ dialog article{border-top:1px solid var(--line-soft);padding:14px 0;clear:both}
   #Cart button{margin-bottom:6px}
   .workspace:has(#review:not([hidden])) #chat{position:static}
 }
+
+#budgetMeter {margin-block: .8rem}
+#spent {display:block;width:100%;accent-color: #a43b05;margin-bottom:.35rem}
+.dish-actions {display:flex;gap:.55rem;flex-wrap:wrap;margin-top:.65rem}
+.dish-actions button {max-width:100%;white-space:normal;overflow-wrap:anywhere}
+#turns article {border:1px solid #e6dcd1;padding:1rem;border-radius:1rem;margin:.65rem 0}
+#turns details p {font-size:.86rem;overflow-wrap:anywhere}
+#search {flex-wrap:wrap}
+#search input {min-width:0;flex:1 1 12rem}
