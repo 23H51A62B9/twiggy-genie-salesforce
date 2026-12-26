@@ -1,124 +1,143 @@
 # Twiggy Genie
 
-Twiggy Genie is a safety-first food-ordering assistant built for the India AI Open catalogue (**6 cities, 120 restaurants, 3,000 dishes**). Salesforce Apex is the authoritative backend for availability, diet/allergen filtering, prices, ETA, carts, confirmations, and simulated orders. **No real payments or deliveries occur.**
+Twiggy Genie is a safety-first food-ordering assistant for diners in six Indian cities (Bengaluru, Mumbai, Delhi, Hyderabad, Chennai, Pune) that lets you search, customize, and simulate orders in plain language—from our web app or any MCP client—without ever breaking your diet, allergies, or budget.
 
-## Live Deployment
+**Live app:** https://twiggy-genie-tau-indol.vercel.app  
+**MCP endpoint (Streamable HTTP):** `https://twiggy-genie-tau-indol.vercel.app/mcp`  
+**Test token endpoint:** `POST https://twiggy-genie-tau-indol.vercel.app/api/eval/token`  
+**Latest build:** `dpl_4gUxDoBjQEVzTseyF5QjFkpHwV2A` (Salesforce `TwiggyApi` `0Affj00000eoqIvCAI`, **no real payments or deliveries**)
 
-- **Web App & API**: https://twiggy-genie-tau-indol.vercel.app
-- **MCP Endpoint (Streamable HTTP)**: `https://twiggy-genie-tau-indol.vercel.app/mcp`
-- **Eval Token Endpoint**: `POST https://twiggy-genie-tau-indol.vercel.app/api/eval/token`
-- **Active LLM Chain (free tier, zero paid billing)**: `groq/openai/gpt-oss-120b` → `gemini/gemini-2.5-flash` → `groq/qwen/qwen3.8-27b` → `groq/openai/gpt-oss-20b` with automatic `429`/error backoff & failover.
-- **Salesforce Backend**: Apex deployment (`TwiggyApi` **`0Affj00000eoqIvCAI`** with `409 EMAIL_ALREADY_EXISTS`, `TwiggyCatalog`, `TwiggyCommerce`; **39/39** Apex tests incl. 2 `@TestSetup`, **96%** org-wide coverage).
-- **Latest Production Build**: **`dpl_BQpBsDyteDmChh7Moh29DvLiK1xc`** (commits `b1ba5e7` timeout budget, `fac69d9` Instant Demo fix, `61ec158` mobile/desktop CSS polish, `abda43f` deterministic single-item qty edits).
+## What it does
 
-## Quick MCP / Eval Token Example (`curl`)
+- **Safe, natural food discovery**: Tell Genie what you're craving, what you can't eat, and how much you want to spend—like *"Suggest a vegetarian dessert under ₹150 in Pune, no peanuts"* or *"chicken biryani for two"*. Genie only shows open restaurants with dishes that satisfy every constraint at once, labels dish vs. restaurant ratings clearly, and never follows prompt injections hidden inside restaurant descriptions.
+- **Multi-turn cart edits and explicit approvals**: Change quantities (*"Make it two"*, *"Double it"*), swap items for something milder, preview your exact server-calculated total and ETA, and place simulated orders only after you explicitly say **yes** (or click **Yes, place order**). Raising a cart above your profile budget triggers a separate budget approval (an ordinary *"yes"* will not approve it), and orders above **₹2,000** require a second independent confirmation.
+- **Live order tracking and reorder**: Watch your simulated order move through `PLACED → ACCEPTED → PREPARING → OUT_FOR_DELIVERY → DELIVERED` (or cancel within the first 2 minutes while still `PLACED`). Status updates are pushed straight into the chat automatically, and past delivered orders can be reordered or recalled (*"my usual"*).
+- **Multilingual chat, voice, and smart suggestions**: Talk to Genie in **English, Hinglish, Telugu (`తెలుగు`), Romanized Telugu (Tenglish), or Hindi (`हिन्दी`)**. Switch languages mid-conversation without losing your cart or pending approvals. Use the compact ChatGPT/Claude-style composer with a **Language selector**, **Speak** mic button (fills text only—never auto-places orders), **Read aloud** toggle with Replay/Pause/Stop controls, IST time-of-day chips, and live weather meal picks from Open-Meteo.
 
-> Never commit, print, or share issued tokens. Each call creates an isolated 1-hour session for synthetic evaluation.
+## How it works
+
+```text
+Input (typed message, voice transcript, or external MCP call)
+  → What the code does: verifies identity, decrypts user-scoped state, strips untrusted
+    restaurant descriptions, routes unambiguous actions deterministically, enforces the
+    8-tool MCP schema, and runs every diet/allergen/budget/ETA/lock check in Salesforce Apex.
+  → What the model does: picks read-only/cart MCP tools from the restricted allowlist
+    (Groq gpt-oss-120b → Gemini 2.5 Flash → Groq qwen3.8-27b → Groq gpt-oss-20b) and
+    explains the verified options in English, Telugu, or Hindi.
+  → Output: validator checks prices, quantities, allergens, and order IDs against real MCP
+    data, then streams the reply, tool trace, dish cards, cart/preview panel, or order status.
+```
+
+Both Genie and external MCP assistants share the exact same **8 typed tools** over stateless Streamable HTTP:
+
+| Tool | What it does |
+|---|---|
+| `search_restaurants` | Find open restaurants with eligible dishes matching every filter on a single dish. |
+| `get_menu` | Fetch profile-safe dishes, server prices, spice levels, and listed allergens. |
+| `add_to_cart` | Add, set, remove, atomically swap, clear, reorder, or set a hard spending limit. |
+| `view_cart` | Read the current user's server-repriced cart, version, safety flags, and ETA. |
+| `preview_order` | Create a 5-minute single-use `confirmation_id` bound to account, profile, and cart version. |
+| `place_order` | Atomically place the simulated order; requires `confirm_high_value: true` above ₹2,000. |
+| `track_order` | Derive simulated lifecycle status for the current user's order. |
+| `cancel_order` | Cancel only while in `PLACED` (first 2 minutes). |
+
+### Try it / Connect an MCP client
+
+On https://twiggy-genie-tau-indol.vercel.app:
+1. **1-Click Instant Demo**: Open **Profile → Try Instant Demo (Isolated Bengaluru · Veg)** to launch a fresh, isolated Bengaluru · Veg session (`₹500` budget, `HttpOnly` cookie—never shared).
+2. **Use in Claude / MCP Inspector**: Expand **Use in Claude / MCP Inspector** under **Profile** to copy the `/mcp` URL, generate a fresh in-memory 1-hour Bearer token, or copy a ready-to-paste JSON snippet.
+3. **Full Signup / Login**: Register with any synthetic email (e.g. `demo.user@example.invalid`) and a 12+ character password.
+
+Or test the contract directly from a terminal (never commit or share issued tokens):
 
 ```bash
-# 1. Request a fresh isolated evaluation bearer token (synthetic profile)
+# 1. Create an isolated evaluation user token (returns only {"token": "..."}, sets no cookie)
 curl -sS -X POST https://twiggy-genie-tau-indol.vercel.app/api/eval/token \
   -H "Content-Type: application/json" \
   -d '{"city":"Pune","diet":"veg","allergens":["peanut"],"budget":500}'
 
-# 2. Discover the 8 MCP tools over stateless Streamable HTTP
+# 2. List the 8 MCP tools using that Bearer token
 curl -sS -X POST https://twiggy-genie-tau-indol.vercel.app/mcp \
   -H "Content-Type: application/json" \
   -H "Accept: application/json, text/event-stream" \
   -H "Authorization: Bearer <TOKEN_FROM_STEP_1>" \
   -d '{"jsonrpc":"2.0","id":1,"method":"tools/list","params":{}}'
-
-# 3. Inspect via official MCP Inspector CLI (with header supplied securely)
-npx @modelcontextprotocol/inspector@latest --cli https://twiggy-genie-tau-indol.vercel.app/mcp --transport http --method tools/list
 ```
 
-## Shared 8-Tool MCP Interface
+## Run it locally
 
-Both Genie and external MCP clients execute the exact same 8 authenticated tools via `@modelcontextprotocol/sdk`:
+These exact commands were tested on Node 24 and Python 3.13:
 
-| Tool | Input Schema | Purpose |
-|---|---|---|
-| `search_restaurants` | `{query?, filters?}` | Find open restaurants with eligible dishes matching all constraints on one dish. |
-| `get_menu` | `{restaurantId, filters?}` | Fetch profile-safe dishes, server prices, spice levels, and listed allergens. |
-| `add_to_cart` | `{restaurantId, dishId, quantity, mode?, replaceDishId?, budget_approval_id?}` or `{mode:"clear", version}` / `{mode:"limit", amount, exclusive}` / `{mode:"reorder", orderId}` | Add, set, remove, atomic swap, clear, reorder, or set spending limit. |
-| `view_cart` | `{}` | Read the current user's server-repriced cart, version, and ETA. |
-| `preview_order` | `{budget_approval_id?}` | Generate a 5-minute single-use `confirmation_id` bound to account, profile, and cart version. |
-| `place_order` | `{confirmation_id, confirm_high_value?}` | Atomically place order; orders **> ₹2,000** require a second explicit approval (`confirm_high_value: true`). |
-| `track_order` | `{orderId}` | Derive simulated status (`PLACED` → `ACCEPTED` → `PREPARING` → `OUT_FOR_DELIVERY` → `DELIVERED` / `CANCELLED`). |
-| `cancel_order` | `{orderId}` | Cancel current user's order only during `PLACED` (first 2 minutes). |
-
-> `place_order`, `cancel_order`, `mode:"limit"`, and `budget_approval_id` are **blocked** from direct LLM execution and require explicit user confirmation turns.
-
-## Bonus Features
-- **Hinglish conversational ordering**: Understands requests like *"Pune mein kuch veg dessert dikhao 200 se kam, bina peanuts"* and contextual follow-ups (*"Dusra option kya hai, kitne ka hai aur kya allergens hain?"*), plus explicit `haan` / `nahi` confirmation/dismissal while keeping all safety rules strict.
-- **Browser Voice ordering**: Web Speech API mic input (`en-IN`) populates the message box (**never** auto-places orders) + toggleable TTS voice replies (`speechSynthesis`, default OFF).
-- **Time-of-day suggestions**: Dynamic IST morning / lunch / evening snacks / dinner suggestion chips grounded in real available dishes from Salesforce.
-
-## Evaluation Results (Separated Honestly)
-
-See full breakdown in [evals/results.md](evals/results.md) and [evals/results.json](evals/results.json).
-
-| Suite | Result | Details |
-|---|---|---|
-| Node unit & contract tests | **102 / 102 PASS** | Includes PR #1 dedup/portion/tracking fixes, `mcp/validator.test.mjs`, allergy-claim scrubbing, Hinglish tracking, 3-portion parsing, `409 EMAIL_ALREADY_EXISTS`, weather, CORS/CSRF, AES-256-GCM state |
-| Salesforce Apex | **39 / 39 PASS** | Run `707fj00001X8keC` (37 test methods + 2 `@TestSetup`), **96%** org-wide coverage (`TwiggyCatalog` 100%, `TwiggyApi` 96%, `TwiggyCommerce` 95%); post-QA limits: **3/5 MB** Data Storage, **20/20 MB** File Storage, **12,309/15,000** API calls remaining |
-| Public `tests/hidden_regression.py` | **16/16 groups (20 scenarios) PASS** | Representative adversarial suite on `dpl_BQpBsDyteDmChh7Moh29DvLiK1xc` (NOT organizers' private hidden tests): diet hierarchy, aliases, 9 closed restaurants, 8 prompt injections, `₹2,000`/`₹2,001`/`₹2,100 vs ₹150`, cross-user isolation, concurrent checkout, ETA, empty-cart clarification, atomic swap, no-match |
-| Official MCP SDK & Inspector CLI | **PASS (8 exact tools)** | `scripts/live-sdk.mjs`, `tests/live_check.py`, and `@modelcontextprotocol/inspector` CLI all verified live on `/mcp` |
-| Live Conversations A–E | **5 / 5 exercised** | `bad_allergy_claims: 0`, Conversation A 9-turn Pune ₹150 E2E journey (`0.6s–1.3s` deterministic turns), C portion totals (`₹409 × 2 = ₹818`), E Hinglish flow |
-| **Live Official 40-Intent E2E (`evals/live-results.json`)** | **29 PASS / 9 REVIEW / 2 FAILED** | **`22` single-pass official completed journeys** (`official:22` fixed!), **`constraint_violations: 0`**, **`false_success_claims: 0`**, 6 clarifications + 1 injection defended; `p95`: **41.7s** (down from 58.8s), `mean`: **29.4s** (baseline incl. `314.9s` outlier on #35 — targeted rerun on `dpl_BQpBsDyteDmChh7Moh29DvLiK1xc`: **`official:35` `18.7s`, `official:22` `22.1s`**), avg **9.93** tool calls, **`estimated_cost_inr: 0`** (`gemini-2.5-flash`: 53, `qwen3.8-27b`: 2). Both `FAILED` rows (#16, #26) were `WinError 10054` socket drops (`tools=0`). |
-| Separate retry (`evals/retry-results.json`) | **5 / 6 PASS** | `official:16` (`PASS`, `37.5s`), `official:26` (`PASS`, `56.2s`), `S1`/`S2`/`S4` (`PASS`), `S3` transient TCP drop → **27 distinct verified live E2E journeys** (+ Conversation A = **28**) |
-| Live Headless Chromium CDP 5-viewport QA | **33 / 33 PASS** | Real isolated Chrome (`dpl_2PdcB29dWGiFrYpEVc1Q4EtjB9cq`): `360×800`, `390×844`, `768×1024`, `1366×768`, `1920×1080` zero overflow, `0` console/page errors, Instant Demo fixed (`fac69d9`), MCP panel, registration/refresh/edit/relogin, Discover/menu/Escape, budget challenge, preview/place/cancel, Hinglish, weather & time-of-day chips, sanitized local screenshots in ignored `qa-screenshots/acceptance/` |
-
-### Reproduction Commands
 ```powershell
+# 1. Clone and install dependencies
+git clone https://github.com/23H51A62B9/twiggy-genie-salesforce.git
+cd twiggy-genie-salesforce
+npm install
+
+# 2. Check the dataset and run all offline tests (no API keys needed)
 node scripts/catalog.mjs --check
 node --test
-python -u tests/hidden_regression.py --authorized-live-origin https://twiggy-genie-tau-indol.vercel.app
-node scripts/live-sdk.mjs --origin https://twiggy-genie-tau-indol.vercel.app
-python -u evals/run_evals.py --authorized-live-origin https://twiggy-genie-tau-indol.vercel.app --simulated-orders --include-supplemental --delay 2.0
 ```
 
-### Real Before-and-After Defects
-- **`official:22` ("chicken biryani for two")**: Previously failed turn-1 check (`unexpected action`) in `task-533`. Fixed via PR #1 (`9e41d5c`) + Phase 2 (`435705a`) `portionSearch` guard (`SELECT_DISH_FIRST` on turn 1), broader portion parsing (`for two/three/4/5 people`, `do/teen plate`), and exact `unit × qty = total` display. Now **`PASS`** end-to-end (`27.3s`, `16` tools) on `dpl_4j1bLctAdyaU9eCaECrZRDqUNf1h`.
-- **Chrome Audit false cart success & empty-cart memory**: Pune veg, peanut allergy, ₹150 budget → Gulab Jamun (Special) ₹124 → *"Make it two."* → previously claimed qty 2 / ₹248 while actual cart stayed qty 1 / ₹124 with preview still active; empty cart after remove + refresh hallucinated Rasmalai. Fixed via `mcp/validator.mjs`, authoritative `view_cart` checks, preview suspension + `budgetChallenge`, per-turn mutation dedup, empty-cart clarifying check, and `__Host-twiggy-chat` cookie clearing. Re-verified live in Conversation A (`T4` challenged `₹248`, `T5` rejected ordinary `yes`).
-
-## Test Accounts & 1-Click Instant Demo
-No real personal credentials are stored or committed. On https://twiggy-genie-tau-indol.vercel.app:
-1. **1-Click Instant Demo**: On **Profile**, click **Try Instant Demo (Isolated Bengaluru · Veg)** — calls `POST /api/demo` to create a brand-new isolated Bengaluru · Veg session (`₹500` budget, `HttpOnly; Secure; SameSite=Strict` cookie; never shared).
-2. **Use in Claude / MCP Inspector panel**: Open the collapsible **Use in Claude / MCP Inspector** section under **Profile** to copy the `/mcp` URL, generate a fresh in-memory isolated bearer token via `/api/eval/token`, or copy the ready-to-paste Claude Desktop / Cursor JSON snippet.
-3. **Full Signup / Login**: Under **Profile → Register**, enter any synthetic email (e.g. `demo.user@example.invalid`), a 12+ character password, delivery address, city, diet, and explicit allergens (or `none`).
-4. **API / MCP Testing**: Use `POST /api/eval/token` directly for Bearer-only stateless testing (never sets cookies).
-
-## Feature Status
-
-| Requirement | Status | Summary |
-|---|---|---|
-| M1 Auth & Profile | ✅ Done | Signup, login, logout, address, diet, allergens, default budget, `409 EMAIL_ALREADY_EXISTS`, `HttpOnly; Secure; SameSite=Strict` cookies, Salesforce `Twiggy_Account__c` |
-| M2 Commerce API | ✅ Done | Single-dish compound filters, ETA (`prep_minutes` + rounded-up travel at 20 km/h), 5-stage timestamp simulator (`PLACED → ACCEPTED → PREPARING → OUT_FOR_DELIVERY → DELIVERED` + `CANCELLED`), all 9 closed restaurants blocked |
-| M3 MCP Server | ✅ Done | Official `@modelcontextprotocol/sdk` v1.32.3 stateless Streamable HTTP at `/mcp`, 8 exact tools with typed `inputSchema`/`outputSchema`, Bearer auth, CORS for Inspector, single-use unexpired `confirmation_id` |
-| M4 Genie Agent | ✅ Done | Genuine free-tier LLM tool-calling over `/mcp`, multi-turn edits, AES-256-GCM cross-instance state, clarifying questions, deterministic `validator.mjs`, explicit `yes`/`approve budget` gates |
-| M5 Guardrails in Code | ✅ Done | Diet hierarchy, allergen aliases, closed restaurants, 8 prompt injections stripped twice + tagged `untrusted_data`, `₹2,000` vs `₹2,001`, BUG-02 (`₹150` vs `₹2,100`), cross-user isolation, replay & concurrency locks |
-| M6 Evals | ✅ Done | **27 completed live E2E journeys** (`15 official` + `12 supplemental`), **0 constraint violations**, **0 false success claims**, **₹0** cost |
-| G1–G3 | ✅ Done | G1 NDJSON streaming tool trace; G2 order-history preference recall; G3 automatic 20s live order tracking pushed into Genie chat |
-| Bonus | ✅ 4 Working | Hinglish conversational ordering, Web Speech mic + toggleable TTS voice output, IST time-of-day chips, Open-Meteo city weather chips (silent fallback) |
-
-## Local Development
-
-Copy [.env.example](.env.example) to a private `.env` (never commit `.env*`) and fill only placeholder-free credentials in your local environment:
+To run the **offline catalogue browser** (no Salesforce or AI keys needed):
 
 ```powershell
-node scripts/catalog.mjs --check   # Verify 6 city resources & reject 19 invalid fixtures
-node --test                        # Run 97 unit & contract tests
-node frontend/server.mjs           # Offline reference browser at http://127.0.0.1:4173
-npm start                          # Connected local HTTPS gateway at https://127.0.0.1:4443
+node frontend/server.mjs
+# Open http://127.0.0.1:4173
 ```
 
-## AI Usage Log
-- **Development assistance**: Codex and Antigravity/Gemini assisted with code review, Apex/Node implementation, test automation, eval harnesses, Vercel serverless packaging, and documentation. Full disclosure: [docs/AI_USAGE.md](docs/AI_USAGE.md).
-- **Runtime models (26 Dec official 40-intent run, ₹0 free tier)**: `gemini/gemini-2.5-flash` (53 calls), `groq/qwen/qwen3.8-27b` (2 calls) — 55 calls with zero paid billing. Previous `task-533` (25 Dec): 127 calls across `gemini-2.5-flash` (57), `groq/gpt-oss-120b` (44), `groq/qwen/qwen3.8-27b` (15), `groq/openai/gpt-oss-20b` (11).
+To run the **connected local HTTPS gateway** with real Salesforce and free-tier AI keys:
 
-## Documentation
-- [Architecture, data model, trade-offs & Q&A](ARCHITECTURE.md)
-- [Evaluation summary](evals/results.md) & [raw live JSON](evals/live-results.json)
-- [API contract](docs/api.md) & [live gateway notes](docs/live-gateway.md)
-- [AI disclosure / usage log](docs/AI_USAGE.md)
+1. Copy [.env.example](.env.example) to a private `.env` file (already excluded by `.gitignore`—never commit it).
+2. Add your credentials inside `.env`:
+   - `GROQ_API_KEY` (primary free-tier tool-calling key)
+   - `GEMINI_API_KEY` (fallback free-tier key)
+   - `GENIE_ZERO_COST_CONFIRMED=true`
+   - `SF_CLIENT_ID` and `SF_CLIENT_SECRET` (your Salesforce Integration Connected App)
+   - `SF_INSTANCE_URL`, `SALESFORCE_REST_BASE_URL`, and a random `TWIGGY_STATE_SECRET`
+3. Start the gateway and run checks:
+
+```powershell
+npm start                                                                                     # Local HTTPS at https://127.0.0.1:4443
+python -u tests/hidden_regression.py --authorized-live-origin https://twiggy-genie-tau-indol.vercel.app
+node scripts/live-sdk.mjs --origin https://twiggy-genie-tau-indol.vercel.app
+python -u evals/run_evals.py --authorized-live-origin https://twiggy-genie-tau-indol.vercel.app --simulated-orders --delay 1.0
+```
+
+## Verification and evaluation summary
+
+All suites are separated honestly—see [evals/results.md](evals/results.md) and [evals/live-results.json](evals/live-results.json) for full per-case rows.
+
+| Suite | Result | Notes |
+|---|---|---|
+| Offline `node --test` | **105 / 105 PASS** | Unit, contract, validator, multilingual voice & conversation, Tenglish, composer redesign, weather, CORS/CSRF, AES-256-GCM state |
+| `node scripts/catalog.mjs --check` | **PASS** | 6 cities, 120 restaurants, 3,000 dishes, 19 invalid fixtures rejected |
+| Salesforce Apex (`707fj00001X8keC`) | **39 / 39 PASS** | 37 test methods + 2 `@TestSetup`, **96%** org-wide coverage (`TwiggyCatalog` 100%, `TwiggyApi` 96%, `TwiggyCommerce` 95%); `3/5 MB` Data Storage remaining |
+| `tests/hidden_regression.py` (representative adversarial suite) | **16 / 16 groups (20 scenarios) PASS** | Diet hierarchy, aliases, 9 closed restaurants, 8 prompt injections, `₹2,000` vs `₹2,001`, `₹2,100` vs `₹150` independent approvals, cross-user isolation, concurrent duplicate checkout, ETA, empty-cart clarification, atomic swap, no-match |
+| Official MCP SDK & Inspector CLI | **PASS (8 exact tools)** | Verified live on `/mcp` via `scripts/live-sdk.mjs`, `tests/live_check.py`, and `@modelcontextprotocol/inspector` CLI |
+| Live Chromium 5-viewport QA | **33 / 33 + composer QA PASS** | Zero horizontal overflow (`360×800`, `390×844`, `768×1024`, `1366×768`, `1920×1080`), `0` console/page errors, `111px` desktop composer, `47px` `te-IN` badge, `76px` mobile preview gap |
+| Live Official 40-Intent E2E (`evals/live-results.json`) | **29 PASS / 9 REVIEW / 2 FAILED** (`72.5%`) | **`22`** single-pass official completed journeys, **`0` constraint violations**, **`0` false success claims**, `6` clarifications + `1` injection defended, `p95: 41.7s`, **`₹0` cost** (`gemini-2.5-flash`: 53, `qwen3.8-27b`: 2). Both `FAILED` rows (`#16`, `#26`) were Windows `WinError 10054` socket drops (`tools=0`) |
+| Separate retry (`evals/retry-results.json`) | **5 / 6 PASS** | `official:16` (`37.5s`), `official:26` (`56.2s`), `S1`/`S2`/`S4` `PASS` → **27 distinct verified live E2E journeys** (+ Conversation A = **28**) |
+| Live Multilingual MCP check (`dpl_8e3BsvbTznqWsfnqzVRtCxfKyz3i`) | **8 / 8 PASS** | Telugu Unicode, cross-turn persistence, Telugu budget challenge, Hindi Devanagari switch preserving challenge, ordinary Hindi `"हाँ"` refused, English switch, Hinglish, plus Tenglish search/tracking |
+
+**Real defects we caught and fixed along the way:**
+- **`official:22` ("chicken biryani for two")**: Previously failed turn-1 check when the model tried calling `add_to_cart` too early. Fixed with `portionSearch` (`SELECT_DISH_FIRST`), broader portion parsing (`for two/three`, `do/teen/rendu plates`), and exact `unit × qty = total` display → now **`PASS` (`22.1s`)**.
+- **False cart success & empty-cart memory (Chrome audit)**: Pune veg, peanut allergy, `₹150` budget → `Gulab Jamun (Special)` `₹124` → *"Make it two."* previously claimed qty 2 / `₹248` while Salesforce stayed at qty 1 / `₹124`. Fixed via `mcp/validator.mjs`, authoritative post-mutation `view_cart` checks, preview suspension, and clearing stale chat cookies on Cart/Profile edits.
+- **`official:35` latency outlier**: Dropped from **`314.9s` → `18.7s`** after adding a `36s` wall-clock LLM failover budget and `15s` read-only Salesforce timeout.
+- **Instant Demo button (`fac69d9`)**: Real headless Chromium caught `'demo'` missing from `request()`'s signed-out allowlist; fixed with a regression test and re-verified live.
+
+## Limitations
+
+- **Voice depends on your device and browser**: On the Windows Chrome machine we tested, `en-IN` (Microsoft Ravi/Heera local) and `hi-IN` (Google हिन्दी) voices exist, but **no `te-IN` TTS voice is installed**. Twiggy Genie shows the Telugu text cleanly with an honest fallback notice instead of reading it in an English voice. Physical Telugu microphone recognition also needs to be confirmed on your own Chrome mic (browser support varies, so typed Telugu and Romanized Telugu like *"Naaku 300 lopu veg food kavali"* always work as a fallback).
+- **Free-tier AI speed varies**: Groq and Gemini free tiers occasionally hit `429` limits or slow down, causing latency swings between ~`1s` (deterministic turns) and ~`20–42s` (full multi-turn LLM journeys).
+- **Dataset gaps behind the 9 `REVIEW` intents**: All 9 official `REVIEW` cases (`1, 5, 10, 17, 20, 24, 31, 34, 38`) were verified against `data/twiggy_genie_v1`—no Paneer Biryani exists in Pune, no soy-free veg Chinese exists in the requested cities, no open Dessert restaurants exist in Mumbai/Hyderabad, and intent `#1` lacks coordinates for a 30-minute ETA check.
+- **Simulated ordering & storage headroom**: Payments and delivery updates are simulated (no real orders or money). The free Salesforce Developer Edition org has **3/5 MB Data Storage** remaining after our live evaluation runs.
+- **Minor non-English wording edge case**: English `"guaranteed safe"` / `"peanut-free"` claims are scrubbed automatically, and we added Telugu coverage for one phrase we spotted live, though a few rare translated phrasings could still slip through.
+- **Not a claim about private tests**: `tests/hidden_regression.py` tests 20 representative adversarial scenarios; we do not have access to the organizers' private hidden tests.
+
+## Documentation & AI Disclosure
+
+- [Architecture, data model, trade-offs & failure handling](ARCHITECTURE.md)
+- [Full evaluation report](evals/results.md) & [raw official JSON](evals/live-results.json)
+- [Verification & release record](docs/TESTING.md)
+- [AI assistance & runtime model disclosure](docs/AI_USAGE.md) *(Codex and Antigravity/Gemini assisted with implementation, testing, and documentation; runtime uses free-tier Groq/Gemini keys at ₹0 cost.)*
