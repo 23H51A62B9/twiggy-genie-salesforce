@@ -37,10 +37,31 @@
 <button disabled id="change">Change something</button></div>
 </div>
 <div class="flow" id="ideas" aria-label="Draft suggestions" role="group"></div>
-<form id="chat">
-<textarea aria-label="Message Genie" aria-describedby="availability" required maxlength="1000" placeholder="Ask Genie about a meal… (English / Hinglish / Voice)" rows="2"></textarea>
-<div class="send"><small id="availability">Draft only. Genie and ordering are offline.</small>
-<div class="flow voice-bar"><select id="micLang" aria-label="Microphone language" hidden><option value="auto">Auto</option><option value="en">English</option><option value="te">Telugu</option><option value="hi">Hindi</option></select><button type="button" id="mic" aria-pressed="false" title="Voice input (fills message only, never auto-places orders)" hidden>🎙 Speak</button><small id="micLangBadge" class="mic-lang-badge" aria-live="polite" hidden>en-IN</small><label id="ttsWrap" class="tts-toggle" hidden><input type="checkbox" id="tts"> 🔊 Voice</label><button type="button" id="ttsReplay" hidden title="Replay last Genie reply">↺ Replay</button><button type="button" id="ttsPause" hidden title="Pause or resume speech">⏸ Pause</button><button type="button" id="ttsStop" hidden title="Stop speech">⏹ Stop</button><button disabled class="primary remote">Send ↑</button></div></div></form>
+<div class="composer-wrap">
+<div id="ttsBar" class="tts-bar" role="group" aria-label="Voice playback controls" hidden>
+<span class="tts-bar-label">Voice playback</span>
+<div class="tts-bar-actions">
+<button type="button" id="ttsReplay" hidden title="Replay last Genie reply">↺ Replay</button>
+<button type="button" id="ttsPause" hidden title="Pause or resume speech">⏸ Pause</button>
+<button type="button" id="ttsStop" hidden title="Stop speech">⏹ Stop</button>
+</div>
+</div>
+<form id="chat" class="composer">
+<textarea aria-label="Message Genie" aria-describedby="availability" required maxlength="1000" placeholder="What would you like to eat?" rows="1"></textarea>
+<div class="composer-bar">
+<div class="composer-left">
+<select id="micLang" aria-label="Microphone language" hidden><option value="auto">Auto</option><option value="en">English</option><option value="te">Telugu</option><option value="hi">Hindi</option></select>
+<button type="button" id="mic" aria-pressed="false" title="Voice input (fills message only, never auto-places orders)" hidden><svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="11" rx="3"/><path d="M5 10a7 7 0 0 0 14 0"/><line x1="12" y1="17" x2="12" y2="21"/><line x1="8" y1="21" x2="16" y2="21"/></svg><span class="mic-label">Speak</span></button>
+<small id="micLangBadge" class="mic-lang-badge" aria-live="polite" hidden>en-IN</small>
+</div>
+<div class="composer-right">
+<label id="ttsWrap" class="tts-switch" hidden><input type="checkbox" id="tts"><span class="tts-switch-track" aria-hidden="true"></span><span class="tts-switch-label">Read aloud</span></label>
+<button type="submit" disabled class="primary remote send-btn" aria-label="Send message">Send ↑</button>
+</div>
+</div>
+</form>
+<small id="availability" class="composer-hint">Draft only. Genie and ordering are offline.</small>
+</div>
 </div>
 <aside class="panel overview-panel" aria-label="Order overview">
 <div class="split"><h2 id="itemTitle">Your cart</h2><button id="quote" class="remote" disabled>Preview</button></div>

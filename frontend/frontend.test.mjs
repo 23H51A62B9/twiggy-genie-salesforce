@@ -41,7 +41,7 @@ test('disconnected screen initialization and menu with test-only DOM stand-ins',
   assert.equal(get('#title').textContent,data[0].name)
   assert.equal(get('#menu').children.length,25)
   assert.ok(get('#menu').children.every(row=>row.children[1].disabled))
-  for(const key of ['send','track','#chat button','#preferences button','#quote','#place','#change','#cancel']) assert.ok(get(key).disabled,key)
+  for(const key of ['send','track','#chat button[type=submit]','#preferences button','#quote','#place','#change','#cancel']) assert.ok(get(key).disabled,key)
   assert.equal(get('#expiry').textContent,'—')
   get('textarea').value='Yes, place order'
   get('#chat').onsubmit({preventDefault(){}})
@@ -290,4 +290,17 @@ test('multilingual voice detection, native voice preference, chunking and mic se
       assert.match(msg,/తెలుగు/)
     }
   }
+  // Composer redesign regressions: explicit submit selector, auto-grow cap, no resize handle, secondary playback bar
+  const css=await readFile(new URL('./style.css',import.meta.url),'utf8')
+  assert.match(html,/placeholder="What would you like to eat\?"/)
+  assert.match(html,/id="ttsBar"[^>]*hidden/)
+  assert.match(html,/<button type="submit"[^>]*class="primary remote send-btn"/)
+  assert.match(html,/class="tts-switch"/)
+  assert.match(html,/class="mic-label">Speak<\/span>/)
+  assert.match(app,/\$\('#chat button\[type=submit\]'\)/)
+  assert.doesNotMatch(app,/\$\('#chat button'\)\.disabled/)
+  assert.match(css,/resize:none/)
+  assert.match(css,/max-height:150px/)
+  assert.match(css,/\.mic-lang-badge\{[^}]*flex:0 0 auto/)
+  assert.match(css,/border-radius:22px/)
 })

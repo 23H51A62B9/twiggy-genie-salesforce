@@ -35,6 +35,8 @@ $('#ideas').append(ideaHeader)
 for(const idea of mealIdeas){
   $('#ideas').append(action(idea,()=>{
     $('textarea').value=idea
+    autoGrowTextarea()
+    syncSendButton()
     $('textarea').focus()
   }))
 }
@@ -48,12 +50,14 @@ function loadVoices(){
   return cachedVoices
 }
 function updateTtsButtons(speaking=false){
-  if($('#ttsReplay')) $('#ttsReplay').hidden=!globalThis.speechSynthesis || !lastSpokenText
+  const showReplay=Boolean(globalThis.speechSynthesis && lastSpokenText)
+  if($('#ttsReplay')) $('#ttsReplay').hidden=!showReplay
   if($('#ttsPause')){
     $('#ttsPause').hidden=!speaking
     put($('#ttsPause'),speechPaused?'▶ Resume':'⏸ Pause')
   }
   if($('#ttsStop')) $('#ttsStop').hidden=!speaking
+  if($('#ttsBar')) $('#ttsBar').hidden=!(showReplay||speaking)
 }
 function stopSpeech(){
   speakGen++
@@ -117,10 +121,23 @@ const message=s=>{
 }
 const money=n=>'₹'+n.toLocaleString('en-IN')
 const checked=id=>$(id).checked
+function syncSendButton(){
+  const submit=$('#chat button[type=submit]')
+  if(!submit) return
+  const hasText=Boolean($('textarea')?.value?.trim())
+  submit.disabled=!live || !client.genieAvailable || busy || !hasText
+}
+function autoGrowTextarea(){
+  const box=$('textarea')
+  if(!box || !box.style) return
+  box.style.height='auto'
+  const next=Math.min(150,Math.max(36,box.scrollHeight||36))
+  box.style.height=next+'px'
+}
 function controls(){
   for(const b of all('#search button,#filters button,nav [data-page]')) b.disabled=busy
   for(const b of all('.remote')) b.disabled=!live || busy
-  $('#chat button').disabled=!live || !client.genieAvailable || busy
+  syncSendButton()
   $('#preferences .primary').disabled=$('#preferences button').disabled=!client.connected || busy
   $('#login .primary').disabled=$('#login button').disabled=!client.connected || busy || live
   $('#logout').hidden=!live
@@ -306,6 +323,8 @@ async function loadWeatherIdea(city){
     if(existing) existing.remove()
     const chip=action(w.label+' '+w.tempC+'°C · '+w.idea,()=>{
       $('textarea').value=w.idea+' in '+city
+      autoGrowTextarea()
+      syncSendButton()
       $('textarea').focus()
     })
     chip.id='weatherIdea'
@@ -420,7 +439,7 @@ $('#chat').onsubmit=e=>{
       node('p','Genie · '+reply.text))
     for(const d of reply.choices??[]) $('#turns').append(dishCard(d,d.restaurant,reply.portions))
     $('#turns').scrollTop=$('#turns').scrollHeight
-    if(box.value.trim()===text) box.value=''
+    if(box.value.trim()===text){box.value='';autoGrowTextarea();syncSendButton()}
     if(!reply.preview)box.focus()
     // Only structured adapter results can populate checkout.
     if(reply.cart) showCart(reply.cart)
@@ -826,8 +845,23 @@ if(client.connected){
     if(box.value!=='none')$('#exclude').append(box.parentElement.cloneNode(true))
     box.onchange=()=>{if(box.checked)for(const other of all('#allergies input'))if(other!==box&&(box.value==='none'||other.value==='none'))other.checked=false}
   }
+  $('textarea').oninput=()=>{autoGrowTextarea();syncSendButton()}
+  $('textarea').onfocus=()=>{
+    if(globalThis.matchMedia?.('(max-width:640px)')?.matches){
+      setTimeout(()=>$('textarea').scrollIntoView?.({block:'center',behavior:'smooth'}),250)
+    }
+  }
   $('textarea').onkeydown=e=>{
-    if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();$('#chat').requestSubmit()}
+    if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){
+      e.preventDefault()
+      if(!$('textarea').value.trim()||busy) return
+      $('#chat').requestSubmit()
+    }
+  }
+  const setMicLabel=text=>{
+    const mic=$('#mic')
+    const lbl=$('#mic .mic-label')??mic
+    if(lbl) put(lbl,text)
   }
   const SpeechRec=globalThis.SpeechRecognition??globalThis.webkitSpeechRecognition
   if(SpeechRec){
@@ -872,12 +906,12 @@ if(client.connected){
         activeRec=null
         starting=false
         mic.setAttribute('aria-pressed','false')
-        put(mic,'🎙 Speak')
+        setMicLabel('Speak')
       }
       rec.onstart=()=>{
         starting=false
         mic.setAttribute('aria-pressed','true')
-        put(mic,'⏹ Stop')
+        setMicLabel('Stop')
         message('Listening in '+(VOICE_LABELS[lang]??lang)+'… speak now (fills message only, never auto-places orders).')
       }
       rec.onresult=e=>{
@@ -895,6 +929,8 @@ if(client.connected){
         const cleanedFinal=finalText.trim()
         if(cleanedFinal){
           $('textarea').value=cleanedFinal
+          autoGrowTextarea()
+          syncSendButton()
           $('textarea').focus()
           const detected=detectSpeechLang(cleanedFinal)
           message('Voice captured ('+(VOICE_LABELS[detected]??lang)+'): review your message and click Send.')
