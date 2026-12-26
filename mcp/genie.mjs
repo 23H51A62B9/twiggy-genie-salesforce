@@ -521,6 +521,19 @@ export function genie(handle,origin,plan,options={}){
         return finish('Your cart is empty. Which dish would you like to add, and in what quantity?',{cart,preview:null})
       }
 
+      // Unambiguous single-item quantity edits route directly through guarded MCP add_to_cart (triggers Apex budget challenges deterministically).
+      if(cart.items.length===1){
+        const singleQty=input.match(/^(?:make it (one|two|three|four|five|[1-9][0-9]?)|double it|reduce(?: it)? to (one|1))[.!]?$/i)
+        if(singleQty){
+          const qWords={one:1,two:2,three:3,four:4,five:5}
+          const rawQ=singleQty[1]??singleQty[2]
+          const nextQty=/^double it/i.test(input)?Math.min(99,cart.items[0].quantity*2):(qWords[rawQ?.toLowerCase()]??Number(rawQ))
+          if(Number.isInteger(nextQty)&&nextQty>=1&&nextQty<=99){
+            return propose('add_to_cart',{restaurantId:cart.restaurantId,dishId:cart.items[0].dishId,mode:'set',quantity:nextQty})
+          }
+        }
+      }
+
       // Unambiguous preview requests use the same guarded MCP operation without model latency.
       if(/^(?:please )?preview(?: my order| my cart)?[.!]?$/i.test(input) && cart.items.length)
         return propose('preview_order',{})

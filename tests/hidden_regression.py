@@ -18,7 +18,7 @@ def post(base, path, body, token=None):
         raise ValueError('HTTPS origin required')
     ctx = ssl.create_default_context(cafile=str(ROOT / '.local-twiggy.pem') if url.hostname == '127.0.0.1' else None)
     conn = http.client.HTTPSConnection(url.hostname, url.port, context=ctx, timeout=45)
-    headers = {'Content-Type': 'application/json', 'Accept': 'application/json, text/event-stream'}
+    headers = {'Content-Type': 'application/json', 'Accept': 'application/json, text/event-stream', 'Connection': 'close'}
     if token:
         headers['Authorization'] = 'Bearer ' + token
     try:
