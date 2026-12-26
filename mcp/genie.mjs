@@ -37,7 +37,7 @@ function compactChoice(d){
     etaMinutes:d.etaMinutes??null,
     restaurantId:d.restaurantId??d.restaurant?.id??null,
     ...(d.restaurant&&{restaurant:{
-      id:d.restaurant.id,
+      id:d.restaurant.id,is_open:d.restaurant.is_open===true,
       name:d.restaurant.name,
       cuisine:d.restaurant.cuisine,
       rating:d.restaurant.rating,
@@ -368,6 +368,11 @@ export function genie(handle,origin,plan,options={}){
         if(!cart.items.length) state.selected=undefined
       }
       const finish=(replyText,extra={})=>{
+        // A catalogue lists ingredients but cannot attest to kitchen cross-contact.
+        replyText=replyText.replace(/\b(peanuts?|groundnuts?|tree nuts?|nuts?|eggs?|dairy|gluten|shellfish|soy|allergens?)[\s‐‑–-]+free\b/gi,'without listed $1')
+          .replace(/\ballergens?:\s*none\b(?! listed)/gi,'Allergens: none listed')
+        if(extra.choices?.length && !/cross.contact/i.test(replyText))
+          replyText+='\nAllergens are based on menu listings. Cross-contact is possible.'
         const finalCart=extra.cart??cart
         state.lastCartVersion=finalCart?.version
         state.lastCartEmpty=!finalCart?.items?.length
@@ -510,9 +515,14 @@ export function genie(handle,origin,plan,options={}){
         return finish('Your cart is empty. Which dish would you like to add, and in what quantity?',{cart,preview:null})
       }
 
+      // Unambiguous preview requests use the same guarded MCP operation without model latency.
+      if(/^(?:please )?preview(?: my order| my cart)?[.!]?$/i.test(input) && cart.items.length)
+        return propose('preview_order',{})
       // === GENUINE LLM TOOL-CALLING AGENT MODE ===
-      if(plan?.kind==='agent'){
-        const profile=await account('profile').catch(()=>null)
+      if(plan?.kind==='agent' && !/^(?:where is my order|track(?: my order)?|status|track [a-z0-9]{18}|my usual|what is my usual|what did i order last time|show my last order|order something like last time)[?!.]?$/i.test(input)){
+        const [profile,historyData]=await Promise.all([
+          account('profile').catch(()=>null),account('history').catch(()=>({orders:[]}))
+        ])
         // Switching delivery city invalidates stale transient search filters & prior city's choices.
         if(profile?.city && state.search?.city && state.search.city.toLowerCase()!==profile.city.toLowerCase()){
           state.search={city:profile.city,query:'',filters:state.chatExclusions?.length?{excludeAllergens:state.chatExclusions}:{}}
@@ -523,6 +533,8 @@ export function genie(handle,origin,plan,options={}){
         // Track vague/unsupported allergen exclusion requests (not pure "what allergens are listed?" questions)
         const askingAboutAllergens=/\b(?:what|which|list(?:ed)?|show|check|tell me|does it have)\b.{0,24}\ballergens?\b/i.test(input) && !/\b(?:without|avoid|allergic|exclude|free)\b/i.test(input)
         const quickDisc=discovery(input,state.search,constraint)
+        const portions=quickDisc?.quantity??1
+        const portionSearch=portions>1 && !/\b(add|swap|replace|remove|set|change|make it|reorder)\b/i.test(input)
         if(quickDisc?.question && !askingAboutAllergens){
           state.uncertain=true
         } else if(/\b(?:without|avoid|allergic|exclude|free|\bno\b)\b/i.test(input) && quickDisc?.filters?.excludeAllergens?.length){
@@ -532,7 +544,6 @@ export function genie(handle,origin,plan,options={}){
           state.search={city:profile?.city??state.search?.city,query:state.search?.query??'',filters:{...state.search?.filters,excludeAllergens:state.chatExclusions}}
         }
 
-        const historyData=await account('history').catch(()=>({orders:[]}))
         const weather=profile?.city?await (options.weather??getCityWeather)(profile.city):null
         const latestOrders=(historyData?.orders??[]).slice(0,3).map(o=>({
           orderId:o.orderId,status:o.status,createdAt:o.createdAt,
@@ -627,6 +638,10 @@ export function genie(handle,origin,plan,options={}){
               if(!valid(toolSchemas.get(toolName),toolArgs)){
                 if(toolName==='add_to_cart'||toolName==='preview_order') mutationEvents.push({tool:toolName,failed:true,error:'INVALID_INPUT'})
                 messages.push({role:'tool',tool_call_id:callItem.id,content:JSON.stringify({error:'INVALID_INPUT'})})
+                continue
+              }
+              if(portionSearch && ['add_to_cart','preview_order'].includes(toolName)){
+                messages.push({role:'tool',tool_call_id:callItem.id,content:JSON.stringify({error:'SELECT_DISH_FIRST'})})
                 continue
               }
               // Prevent duplicate mutation retries inside a single turn
@@ -770,6 +785,18 @@ export function genie(handle,origin,plan,options={}){
                 state.search={city:profile?.city??state.search?.city,query:nextQuery,filters:nextMergedFilters}
                 state.offset=0
                 const found=collectChoicesFromTool(toolName,toolArgs,toolResult,nextQuery,quickDisc?.sort??'rating',latestCart,0)
+                if(found && !found.length){state.choices=[];updatedChoices=[]}
+                if(found?.length && portionSearch && !state.uncertain && !latestCart.items.length && calls.length===1){
+                  const cap=Math.min(latestCart.defaultBudget??Infinity,
+                    latestCart.spendingLimit==null?Infinity:latestCart.spendingLimit-Number(Boolean(latestCart.exclusive)),
+                    quickDisc.filters?.maxPrice??Infinity)
+                  const picks=found.filter(d=>d.price*portions<=cap &&
+                    !(state.chatExclusions??[]).some(a=>d.allergens.includes(a)))
+                  state.choices=picks
+                  if(!picks.length)return finish('No matching portions fit these preferences. Would you like another option?',{cart:latestCart})
+                  const lines=picks.map((d,i)=>String(i+1)+'. '+d.name+' at '+d.restaurant.name+' · ₹'+d.price+' × '+portions+' = ₹'+d.price*portions)
+                  return finish(lines.join('\n')+'\nWhich option would you like?',{choices:picks,portions,cart:latestCart,model:{provider:llmProvider,model:llmModel}})
+                }
                 if(found?.length){
                   state.choices=found
                   updatedChoices=found
