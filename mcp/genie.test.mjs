@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {genie,planner} from './genie.mjs'
+import {genie,planner,detectLanguagePreference} from './genie.mjs'
 import {createTwiggyHandler} from './streamable.mts'
 test('Genie streams real SDK calls, blocks model checkout and requires two explicit replies',async()=>{
   const origin='https://localhost'
@@ -241,4 +241,79 @@ test('three portions parses cleanly and rejects turn-1 add_to_cart',async()=>{
   assert.match(result.text,/₹228 × 3 = ₹684/)
   assert.match(result.text,/Cross-contact/)
   assert.deepEqual(result.executedTools,['view_cart','search_restaurants'])
+})
+
+test('multilingual state persists across turns, preserves cart/budget/preview, and localizes guardrails',async()=>{
+  assert.deepEqual(detectLanguagePreference('Explain in Telugu.','en'),{lang:'te',explicitOnly:true})
+  assert.deepEqual(detectLanguagePreference('Telugu lo cheppu.','en'),{lang:'te',explicitOnly:true})
+  assert.deepEqual(detectLanguagePreference('Hindi mein batao.','te'),{lang:'hi',explicitOnly:true})
+  assert.deepEqual(detectLanguagePreference('Continue in English.','hi'),{lang:'en',explicitOnly:true})
+  assert.deepEqual(detectLanguagePreference('హైదరాబాదీ బిర్యానీ చూపించండి','en'),{lang:'te',explicitOnly:false})
+  assert.deepEqual(detectLanguagePreference('मुझे मिठाई दिखाओ','en'),{lang:'hi',explicitOnly:false})
+  assert.deepEqual(detectLanguagePreference('Make it two','te'),{lang:'te',explicitOnly:false})
+
+  const origin='https://localhost'
+  const approvalId='b'.repeat(64)
+  let cart={version:1,restaurantId:'R023',total:124,items:[{dishId:'D0551',name:'Gulab Jamun (Special)',quantity:1,unitPrice:124,subtotal:124}],defaultBudget:150}
+  const handler=createTwiggyHandler(origin,async req=>{
+    const name=req.url.split('/').pop()
+    const body=await req.json()
+    if(name==='profile') return Response.json({city:'Pune',diet:'veg',allergens:['peanut'],budget:150})
+    if(name==='history') return Response.json({orders:[]})
+    if(name==='view_cart') return Response.json(cart)
+    if(name==='add_to_cart'){
+      if(!body.budget_approval_id){
+        return Response.json({code:'BUDGET_APPROVAL_REQUIRED',budget:150,exclusive:false,proposed_total:248,amount_exceeded:98,budget_approval_id:approvalId})
+      }
+      cart={version:2,restaurantId:'R023',total:248,items:[{dishId:'D0551',name:'Gulab Jamun (Special)',quantity:2,unitPrice:124,subtotal:248}],defaultBudget:150}
+      return Response.json(cart)
+    }
+    throw Error('unexpected '+name)
+  })
+  const seenLangs=[]
+  const plan=async messages=>{
+    seenLangs.push(JSON.parse(messages[1].content).state.responseLanguage)
+    return {provider:'gemini',model:'test',message:{role:'assistant',content:'ఇది తెలుగు సమాధానం: Gulab Jamun (Special) — ₹124.'}}
+  }
+  plan.kind='agent'
+  plan.schemas=[]
+  const chat=genie(handler,origin,plan,{stateSecret:'ml-test-secret',weather:async()=>null})
+  const auth='Bearer '+'d'.repeat(64)
+
+  // 1. Explicit Telugu switch preserves cart without mutating it
+  const swTe=await chat(auth,'Telugu lo cheppu.',()=>{})
+  assert.equal(swTe.lang,'te')
+  assert.match(swTe.text,/[\u0C00-\u0C7F]/)
+  assert.equal(swTe.cart.total,124)
+
+  // 2. Follow-up in English stays in Telugu and receives responseLanguage='te'
+  const follow=await chat(auth,'tell me about my dish',()=>{},swTe.thread)
+  assert.equal(follow.lang,'te')
+  assert.equal(seenLangs.at(-1),'te')
+
+  // 3. Budget challenge is localized in Telugu while keeping exact ₹ values & literal "approve budget"
+  const ch=await chat(auth,'Make it two',()=>{},follow.thread)
+  assert.equal(ch.lang,'te')
+  assert.match(ch.text,/[\u0C00-\u0C7F]/)
+  assert.match(ch.text,/₹124/)
+  assert.match(ch.text,/₹248/)
+  assert.match(ch.text,/₹98/)
+  assert.match(ch.text,/approve budget/)
+
+  // 4. Switching to Hindi mid-challenge PRESERVES pending budgetChallenge and refuses ordinary हाँ!
+  const swHi=await chat(auth,'Hindi mein batao.',()=>{},ch.thread)
+  assert.equal(swHi.lang,'hi')
+  assert.match(swHi.text,/[\u0900-\u097F]/)
+  assert.ok(swHi.budgetChallenge)
+  const refusedHi=await chat(auth,'हाँ',()=>{},swHi.thread)
+  assert.equal(refusedHi.cart.total,124)
+  assert.match(refusedHi.text,/[\u0900-\u097F]/)
+
+  // 5. Explicit English switch preserves challenge, then explicit "approve budget" updates cart
+  const swEn=await chat(auth,'Continue in English.',()=>{},refusedHi.thread)
+  assert.equal(swEn.lang,'en')
+  assert.ok(swEn.budgetChallenge)
+  const approved=await chat(auth,'approve budget',()=>{},swEn.thread)
+  assert.equal(approved.cart.total,248)
+  assert.equal(approved.cart.items[0].quantity,2)
 })

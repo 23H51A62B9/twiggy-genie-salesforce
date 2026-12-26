@@ -22,9 +22,45 @@ export function formatCartSummary(cart) {
   return `${lines.join(', ')} — Total ₹${cart.total}.`
 }
 
-export function formatBudgetChallenge(challenge, cart) {
+export function formatBudgetChallenge(challenge, cart, lang = 'en') {
   const currentTotal = cart?.total ?? 0
   const bound = (challenge.exclusive ? 'under ' : 'up to ') + '₹' + challenge.budget
+  if (lang === 'te') {
+    if (challenge.code === 'BUDGET_LIMIT_EXCEEDED') {
+      return (
+        `మీ ఖర్చు పరిమితి (${bound}) కారణంగా కార్ట్ మార్పు ఆపబడింది. ` +
+        `ప్రస్తుత మొత్తం: ₹${currentTotal}. ప్రతిపాదిత మొత్తం: ₹${challenge.proposed_total} ` +
+        `(₹${challenge.amount_exceeded} ఎక్కువ). ` +
+        `తక్కువ ధర వంటకం ఎంచుకోండి లేదా మీ ఖర్చు పరిమితిని స్పష్టంగా మార్చే వరకు ప్రివ్యూ నిలిపివేయబడింది.`
+      )
+    }
+    return (
+      `బడ్జెట్ అనుమతి అవసరం — మీ కార్ట్ మార్చబడలేదు. ` +
+      `ప్రస్తుత కార్ట్: ${formatCartSummary(cart)} ` +
+      `ప్రతిపాదిత మొత్తం: ₹${challenge.proposed_total} (బడ్జెట్: ${bound}, ₹${challenge.amount_exceeded} ఎక్కువ). ` +
+      `పరిష్కారమయ్యే వరకు చెక్అవుట్ ప్రివ్యూ నిలిపివేయబడింది. ` +
+      `ఈ కార్ట్ మార్పుకు మాత్రమే "approve budget" అని రిప్లై చేయండి (లేదా బడ్జెట్ అనుమతి బటన్ నొక్కండి), లేకపోతే "no" చెప్పండి. ` +
+      `సాధారణ "yes" లేదా "అవును" బడ్జెట్ పెంపును అనుమతించదు మరియు ఆర్డర్‌ను ప్లేస్ చేయదు.`
+    )
+  }
+  if (lang === 'hi') {
+    if (challenge.code === 'BUDGET_LIMIT_EXCEEDED') {
+      return (
+        `आपकी खर्च सीमा (${bound}) के कारण कार्ट अपडेट रोक दिया गया है। ` +
+        `वर्तमान कुल: ₹${currentTotal}. प्रस्तावित कुल: ₹${challenge.proposed_total} ` +
+        `(₹${challenge.amount_exceeded} अधिक)। ` +
+        `सस्ता आइटम चुनें या अपनी खर्च सीमा स्पष्ट रूप से अपडेट करने तक चेकआउट प्रीव्यू निलंबित है।`
+      )
+    }
+    return (
+      `बजट अनुमति आवश्यक है — आपका कार्ट अपडेट नहीं किया गया। ` +
+      `वर्तमान कार्ट: ${formatCartSummary(cart)} ` +
+      `प्रस्तावित कुल: ₹${challenge.proposed_total} (बजट: ${bound}, ₹${challenge.amount_exceeded} अधिक)। ` +
+      `समाधान होने तक चेकआउट प्रीव्यू निलंबित है। ` +
+      `केवल इस कार्ट बदलाव के लिए "approve budget" लिखें (या बजट अनुमति बटन दबाएं), या "no" कहें। ` +
+      `सामान्य "yes" या "हाँ" बजट बढ़ाने की अनुमति नहीं देगा और ऑर्डर नहीं करेगा।`
+    )
+  }
   if (challenge.code === 'BUDGET_LIMIT_EXCEEDED') {
     return (
       `Cart update blocked by your spending limit (${bound}). ` +
