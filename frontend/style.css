@@ -474,12 +474,13 @@ textarea:focus-visible{outline:none}
   border:1px solid #f0d7bf;
   white-space:nowrap;
 }
-.tts-switch{
+.panel label.tts-switch,.tts-switch{
   position:relative;
   display:inline-flex;
   align-items:center;
-  gap:7px;
+  gap:8px;
   height:36px;
+  margin:0;
   padding:0 4px;
   border-radius:999px;
   font-size:13px;
@@ -498,12 +499,13 @@ textarea:focus-visible{outline:none}
 }
 .tts-switch-track{
   position:relative;
-  width:34px;
+  display:inline-block;
+  width:36px;
   height:20px;
   border-radius:999px;
   background:#d6c8bc;
   transition:background-color .16s var(--ease);
-  flex:0 0 auto;
+  flex:0 0 36px;
 }
 .tts-switch-track::after{
   content:'';
@@ -518,7 +520,7 @@ textarea:focus-visible{outline:none}
   transition:transform .16s var(--ease);
 }
 .tts-switch input:checked + .tts-switch-track{background:#c2410c}
-.tts-switch input:checked + .tts-switch-track::after{transform:translateX(14px)}
+.tts-switch input:checked + .tts-switch-track::after{transform:translateX(16px)}
 .send-btn{
   flex:0 0 auto;
   display:inline-flex;
