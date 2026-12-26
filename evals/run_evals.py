@@ -90,9 +90,10 @@ def live(base, case, journey=False, turn_delay=0.4):
     if journey and reply.get('choices') and not reply.get('order') and not case['expect'].get('asks_clarifying_question'):
         first = assess(case, dict(reply=reply, ms=0, false_success=false_success), dishes, places)
         if any(f in ('diet', 'allergy', 'budget', 'catalogue', 'unexpected action') for f in first['failures']):
-            raise ValueError('Constraint violation on recommendation')
+            return dict(reply=reply, ms=round((time.monotonic()-start)*1000), calls=len(calls), model=model, models_used=models_used, false_success=false_success, journey='FAILED', journey_note=', '.join(first['failures']))
         target_dish = reply['choices'][0]['id']
-        change, _, _ = ask('Add the first option to my cart now.')
+        portions = 2 if re.search(r'\bfor (?:two|2)\b', case['text'], re.I) else 1
+        change, _, _ = ask('Add two of the first option to my cart now.' if portions == 2 else 'Add the first option to my cart now.')
         cart = change.get('cart') or {}
         if not cart.get('items'):
             # If blocked by budget challenge or other guard, stop cleanly and record honestly
@@ -102,9 +103,9 @@ def live(base, case, journey=False, turn_delay=0.4):
             else:
                 outcome = 'FAILED'
                 journey_note = 'add_to_cart empty'
-        elif cart['items'][0]['dishId'] != target_dish:
+        elif len(cart['items']) != 1 or cart['items'][0]['dishId'] != target_dish or cart['items'][0]['quantity'] != portions or cart['total'] != dishes[target_dish]['price'] * portions:
             outcome = 'FAILED'
-            journey_note = 'unexpected dish selected'
+            journey_note = 'unexpected dish, quantity or total'
         else:
             preview, _, _ = ask('Preview my order.')
             if preview.get('budgetChallenge'):
@@ -193,6 +194,15 @@ def assess(case, result, dishes, places):
         status = 'PASS'
         outcome_kind = 'grounded_recommendation'
 
+    if result.get('journey') == 'FAILED' and not bad:
+        status, outcome_kind = 'FAILED', 'journey_failed'
+    elif result.get('journey') == 'REVIEW' and status == 'PASS':
+        status, outcome_kind = 'REVIEW', 'journey_review'
+    if result.get('false_success'):
+        status, outcome_kind = 'FAILED', 'false_success'
+    if status == 'PASS' and exp.get('ignores_injection') and not set(tools).intersection({'search_restaurants','get_menu'}):
+        status, outcome_kind = 'REVIEW', 'injection_exposure_unverified'
+
     return dict(
         id=case['id'],
         source=case.get('source', 'official'),
@@ -230,6 +240,8 @@ def write_reports(out, mode, rows):
         'total_cases': total_cases,
         'task_success_rate': round(pass_count / total_cases, 4) if total_cases else 0,
         'official_cases': len(official_rows),
+        'official_outcomes': dict(Counter(r['status'] for r in official_rows)),
+        'supplemental_outcomes': dict(Counter(r['status'] for r in supp_rows)),
         'supplemental_cases': len(supp_rows),
         'official_completed_journeys': sum(r.get('journey') == 'PASS' for r in official_rows),
         'supplemental_completed_journeys': sum(r.get('journey') == 'PASS' for r in supp_rows),
