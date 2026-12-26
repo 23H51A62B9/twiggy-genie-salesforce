@@ -1,4 +1,4 @@
-import {budgetMessage,countdown,currentStage,stages,stageLabel,toolNames,client as offline,createSession, matches, put, ready, approve, validChoices} from './client.mjs'
+import {VOICE_LABELS,budgetMessage,buildSpeechQueue,countdown,currentStage,detectSpeechLang,pickVoice,resolveMicLang,stages,stageLabel,toolNames,client as offline,createSession, matches, put, ready, approve, validChoices} from './client.mjs'
 const client=globalThis.document?.documentElement?.dataset.connected==='true'?createSession():offline
 const $=selector=>document.querySelector(selector)
 const all=selector=>document.querySelectorAll(selector)
@@ -39,6 +39,77 @@ for(const idea of mealIdeas){
   }))
 }
 let second=false, rows=[], cuisine='', busy=false, cart, preview, order, thread, timer
+let lastSpokenText='', cachedVoices=[], speakGen=0, speechPaused=false
+function loadVoices(){
+  const synth=globalThis.speechSynthesis
+  if(!synth?.getVoices) return []
+  const list=synth.getVoices()
+  if(Array.isArray(list)&&list.length) cachedVoices=list
+  return cachedVoices
+}
+function updateTtsButtons(speaking=false){
+  if($('#ttsReplay')) $('#ttsReplay').hidden=!globalThis.speechSynthesis || !lastSpokenText
+  if($('#ttsPause')){
+    $('#ttsPause').hidden=!speaking
+    put($('#ttsPause'),speechPaused?'▶ Resume':'⏸ Pause')
+  }
+  if($('#ttsStop')) $('#ttsStop').hidden=!speaking
+}
+function stopSpeech(){
+  speakGen++
+  speechPaused=false
+  globalThis.speechSynthesis?.cancel?.()
+  updateTtsButtons(false)
+}
+function speakText(rawText,opts={}){
+  const synth=globalThis.speechSynthesis
+  if(!synth) return false
+  const text=String(rawText??'').trim()
+  if(!text) return false
+  lastSpokenText=text
+  if(opts.force!==true && !checked('#tts')){
+    updateTtsButtons(false)
+    return false
+  }
+  const voices=loadVoices()
+  const queue=buildSpeechQueue(text)
+  if(!queue.length) return false
+  const missingLangs=[...new Set(queue.map(q=>q.lang).filter(l=>l!=='en-IN'&&!pickVoice(voices,l)))]
+  const playable=queue.filter(q=>q.lang==='en-IN'||pickVoice(voices,q.lang))
+  if(missingLangs.length){
+    const labels=missingLangs.map(l=>VOICE_LABELS[l]??l).join(', ')
+    if(!playable.length){
+      stopSpeech()
+      message('No native '+labels+' voice is available on this device. Install the language voice in your OS/browser settings or read the reply above.')
+      return false
+    }
+    message('No '+labels+' voice installed on this device; speaking available language parts only.')
+  }
+  stopSpeech()
+  const gen=speakGen
+  let idx=0
+  const next=()=>{
+    if(gen!==speakGen || idx>=playable.length){
+      if(gen===speakGen) updateTtsButtons(false)
+      return
+    }
+    const item=playable[idx++]
+    const voice=pickVoice(voices,item.lang)
+    const spoken=new SpeechSynthesisUtterance(item.text)
+    spoken.lang=voice?.lang??item.lang
+    if(voice) spoken.voice=voice
+    spoken.onend=next
+    spoken.onerror=()=>{
+      if(gen!==speakGen) return
+      updateTtsButtons(false)
+      message('Audio playback failed for '+(VOICE_LABELS[item.lang]??item.lang)+'. Please read the reply above.')
+    }
+    updateTtsButtons(true)
+    synth.speak(spoken)
+  }
+  next()
+  return true
+}
 const message=s=>{
   const el=$('#notice')
   put(el,s)
@@ -373,12 +444,7 @@ $('#chat').onsubmit=e=>{
       }
     } else if(reply.preview && reply.cart) review(reply.preview)
     if(reply.order) showOrder(reply.order)
-    if(checked('#tts') && globalThis.speechSynthesis){
-      speechSynthesis.cancel()
-      const spoken=new SpeechSynthesisUtterance(String(reply.text??'').replace(/[*_`#]/g,'').slice(0,500))
-      spoken.lang='en-IN'
-      speechSynthesis.speak(spoken)
-    }
+    if(reply.text) speakText(reply.text)
   },event=>put(progressText,event.tool?(activityLabels[event.tool]??'Working…'):event.status)).finally(()=>progress.remove?.())
 }
 function lines(target,data,withTotal=true){
@@ -766,27 +832,32 @@ if(client.connected){
   const SpeechRec=globalThis.SpeechRecognition??globalThis.webkitSpeechRecognition
   if(SpeechRec){
     const mic=$('#mic')
+    const micLang=$('#micLang')
     mic.hidden=false
+    if(micLang) micLang.hidden=false
     let activeRec=null
     mic.onclick=()=>{
       if(activeRec){activeRec.stop();return}
       const rec=new SpeechRec()
       activeRec=rec
-      rec.lang='en-IN'
+      const selected=micLang?.value??'auto'
+      const lang=resolveMicLang(selected,globalThis.navigator?.language,$('textarea').value)
+      rec.lang=lang
       rec.interimResults=false
       rec.maxAlternatives=1
       mic.setAttribute('aria-pressed','true')
       put(mic,'⏹ Stop')
-      message('Listening… speak your order (will not auto-place checkout).')
+      message('Listening in '+(VOICE_LABELS[lang]??lang)+'… (fills message only, never auto-places orders).')
       rec.onresult=e=>{
         const transcript=e.results?.[0]?.[0]?.transcript?.trim()
         if(transcript){
           $('textarea').value=transcript
           $('textarea').focus()
-          message('Voice captured. Review your message and click Send.')
+          const detected=detectSpeechLang(transcript)
+          message('Voice captured ('+(VOICE_LABELS[detected]??lang)+'). Review your message and click Send.')
         }
       }
-      rec.onerror=()=>message('Voice input unavailable. Check microphone permission.')
+      rec.onerror=()=>message('Voice input unavailable for '+(VOICE_LABELS[lang]??lang)+'. Check microphone permission or browser language support.')
       rec.onend=()=>{
         activeRec=null
         mic.setAttribute('aria-pressed','false')
@@ -796,8 +867,20 @@ if(client.connected){
     }
   }
   if(globalThis.speechSynthesis){
+    const synth=globalThis.speechSynthesis
+    loadVoices()
+    if(synth.addEventListener) synth.addEventListener('voiceschanged',loadVoices)
+    else synth.onvoiceschanged=loadVoices
     $('#ttsWrap').hidden=false
-    $('#tts').onchange=()=>{if(!checked('#tts')) speechSynthesis.cancel()}
+    $('#tts').onchange=()=>{if(!checked('#tts')) stopSpeech()}
+    if($('#ttsReplay')) $('#ttsReplay').onclick=()=>lastSpokenText&&speakText(lastSpokenText,{force:true})
+    if($('#ttsPause')) $('#ttsPause').onclick=()=>{
+      if(!synth.speaking&&!synth.paused) return
+      if(speechPaused){synth.resume();speechPaused=false}
+      else{synth.pause();speechPaused=true}
+      updateTtsButtons(true)
+    }
+    if($('#ttsStop')) $('#ttsStop').onclick=stopSpeech
   }
   request('profile',{},signedIn)
   const pushedStatuses=new Map()
@@ -812,9 +895,7 @@ if(client.connected){
     $('#turns').append(update)
     $('#turns').scrollTop=$('#turns').scrollHeight
     if(checked('#tts')&&globalThis.speechSynthesis){
-      const spoken=new SpeechSynthesisUtterance('Order update: your order is now '+result.status.replaceAll('_',' '))
-      spoken.lang='en-IN'
-      speechSynthesis.speak(spoken)
+      speakText('Order update: your order is now '+result.status.replaceAll('_',' '))
     }
   }
   function refreshTrackedOrder(){

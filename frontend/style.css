@@ -674,3 +674,6 @@ dialog article{border-top:1px solid var(--line-soft);padding:14px 0;clear:both}
 #turns details p {font-size:.86rem;overflow-wrap:anywhere}
 #search {flex-wrap:wrap}
 #search input {min-width:0;flex:1 1 12rem}
+.voice-bar{gap:6px;align-items:center}
+#micLang{width:auto;min-height:36px;padding:4px 10px;border-radius:12px;font-size:13px;background:var(--surface);border:1px solid var(--line);color:var(--ink)}
+#ttsReplay,#ttsPause,#ttsStop{padding:6px 10px;min-height:36px;font-size:13px;border-radius:12px}

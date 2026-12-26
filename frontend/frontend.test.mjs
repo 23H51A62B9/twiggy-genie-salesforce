@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFile} from 'node:fs/promises'
 import {server,catalog} from './server.mjs'
-import {countdown,currentStage,stages,stageLabel,toolNames} from './client.mjs'
+import {buildSpeechQueue,countdown,currentStage,detectSpeechLang,pickVoice,resolveMicLang,splitSpeechChunks,stages,stageLabel,toolNames} from './client.mjs'
 import {createSession,client,validChoices,put,matches,ready,approve} from './client.mjs'
 
 // Test-only synthetic responses. Never imported by the application.
@@ -224,4 +224,57 @@ test('1-click demo and issueMcpToken keep tokens isolated',async()=>{
   // Ensure app.mjs allows invoking demo while signed out (!live)
   const appSrc=await readFile(new URL('./app.mjs',import.meta.url),'utf8')
   assert.match(appSrc,/\['signup','login','profile','demo'\]\.includes\(op\)/)
+})
+test('multilingual voice detection, native voice preference, chunking and mic selector',async()=>{
+  // Script detection: Telugu, Hindi/Devanagari, English, Hinglish
+  assert.equal(detectSpeechLang('హైదరాబాదీ బిర్యానీ ₹286 అందుబాటులో ఉంది.'),'te-IN')
+  assert.equal(detectSpeechLang('पुणे में वेज मिठाई उपलब्ध है।'),'hi-IN')
+  assert.equal(detectSpeechLang('Here are three vegetarian desserts under Rs 150.'),'en-IN')
+  assert.equal(detectSpeechLang('Pune mein kuch veg dessert dikhao bina peanut.'),'en-IN')
+
+  // Mic language selector
+  assert.equal(resolveMicLang('en','te-IN',''),'en-IN')
+  assert.equal(resolveMicLang('te','en-US',''),'te-IN')
+  assert.equal(resolveMicLang('hi','en-US',''),'hi-IN')
+  assert.equal(resolveMicLang('auto','en-US','నాకు బిర్యానీ కావాలి'),'te-IN')
+  assert.equal(resolveMicLang('auto','en-US','मुझे दोसा चाहिए'),'hi-IN')
+  assert.equal(resolveMicLang('auto','te-IN',''),'te-IN')
+  assert.equal(resolveMicLang('auto','hi-IN',''),'hi-IN')
+  assert.equal(resolveMicLang('auto','en-US',''),'en-IN')
+
+  // Voice selection prefers native localService voice and never lies for missing te-IN / hi-IN
+  const voices=[
+    {name:'English Online',lang:'en-IN',localService:false},
+    {name:'English Native',lang:'en-IN',localService:true},
+    {name:'Telugu Online',lang:'te-IN',localService:false},
+    {name:'Telugu Native',lang:'te-IN',localService:true},
+    {name:'Hindi Base',lang:'hi',localService:true},
+  ]
+  assert.equal(pickVoice(voices,'te-IN')?.name,'Telugu Native')
+  assert.equal(pickVoice(voices,'en-IN')?.name,'English Native')
+  assert.equal(pickVoice(voices,'hi-IN')?.name,'Hindi Base')
+  assert.equal(pickVoice([{name:'English US',lang:'en-US',localService:true}],'te-IN'),null)
+  assert.equal(pickVoice([{name:'English US',lang:'en-US',localService:true}],'hi-IN'),null)
+
+  // Long responses split cleanly on sentence boundaries (never cut midway)
+  const longReply='First vegetarian option is Rasmalai at Chaat Point 23 for Rs 126. Second option is Gulab Jamun Special for Rs 124. Third option is Kulfi Falooda at Urban Express for Rs 140. Allergens are based on menu listings. Cross-contact is possible.'
+  const chunks=splitSpeechChunks(longReply,120)
+  assert.ok(chunks.length>=2)
+  assert.ok(chunks.every(c=>c.length<=120))
+  assert.ok(chunks.every(c=>/[.!?।]$/.test(c)),'each chunk ends cleanly at a sentence boundary')
+
+  // Mixed-language queue tags each sentence accurately
+  const mixed='హైదరాబాద్‌లో చికెన్ బిర్యానీ ₹286 అందుబాటులో ఉంది.\nAllergens are based on menu listings.\nपुणे में मिठाई उपलब्ध है।'
+  const queue=buildSpeechQueue(mixed,180)
+  assert.deepEqual(queue.map(q=>q.lang),['te-IN','en-IN','hi-IN'])
+
+  // UI includes selector, playback controls, voiceschanged listener, and never auto-submits speech
+  const html=await readFile(new URL('./index.html',import.meta.url),'utf8')
+  const app=await readFile(new URL('./app.mjs',import.meta.url),'utf8')
+  for(const id of ['micLang','mic','ttsWrap','ttsReplay','ttsPause','ttsStop']) assert.match(html,new RegExp(`id="${id}"`))
+  for(const val of ['auto','en','te','hi']) assert.match(html,new RegExp(`<option value="${val}">`))
+  assert.match(app,/voiceschanged/)
+  assert.match(app,/No native .* voice is available on this device/)
+  const micHandler=app.slice(app.indexOf('rec.onresult='),app.indexOf('rec.onerror='))
+  assert.doesNotMatch(micHandler,/requestSubmit|place_order|approve/)
 })

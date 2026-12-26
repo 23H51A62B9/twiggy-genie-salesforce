@@ -142,3 +142,106 @@ export function budgetMessage(w){
   return 'Proposed total ₹'+w.proposed_total+'. Budget: '+(w.exclusive?'under ':'up to ')+
     '₹'+w.budget+'. Reduce by ₹'+w.amount_exceeded+' or choose a cheaper item.'
 }
+
+// Pure browser-native multilingual voice helpers (zero cost, zero external APIs).
+export const VOICE_LABELS={'en-IN':'English (en-IN)','te-IN':'Telugu (te-IN)','hi-IN':'Hindi (hi-IN)'}
+
+export function detectSpeechLang(text){
+  const s=String(text??'')
+  const te=(s.match(/[\u0C00-\u0C7F]/g)??[]).length
+  const hi=(s.match(/[\u0900-\u097F]/g)??[]).length
+  if(te>0 && te>=hi) return 'te-IN'
+  if(hi>0) return 'hi-IN'
+  return 'en-IN'
+}
+
+export function resolveMicLang(choice,navLang='',draftText=''){
+  if(choice==='te') return 'te-IN'
+  if(choice==='hi') return 'hi-IN'
+  if(choice==='en') return 'en-IN'
+  const draft=String(draftText??'').trim()
+  if(draft){
+    const detected=detectSpeechLang(draft)
+    if(detected!=='en-IN') return detected
+  }
+  const nav=String(navLang??'').toLowerCase()
+  if(nav.startsWith('te')) return 'te-IN'
+  if(nav.startsWith('hi')) return 'hi-IN'
+  return 'en-IN'
+}
+
+export function pickVoice(voices,lang){
+  if(!Array.isArray(voices)||!voices.length) return null
+  const want=String(lang??'en-IN').toLowerCase().replace('_','-')
+  const primary=want.split('-')[0]
+  const norm=v=>String(v?.lang??'').toLowerCase().replace('_','-')
+  const validVoices=voices.filter(v=>v && typeof v.lang==='string')
+  const byNative=(a,b)=>Number(Boolean(b.localService))-Number(Boolean(a.localService))
+  const exact=validVoices.filter(v=>norm(v)===want).sort(byNative)
+  if(exact.length) return exact[0]
+  const sameBase=validVoices.filter(v=>norm(v).split('-')[0]===primary).sort(byNative)
+  if(sameBase.length) return sameBase[0]
+  return null
+}
+
+function cleanSpeechText(text){
+  return String(text??'')
+    .replace(/[*_`#]/g,'')
+    .replace(/★/g,' stars ')
+    .replace(/[ \t]+/g,' ')
+    .trim()
+}
+
+export function splitSpeechChunks(text,maxLen=180){
+  const cleaned=cleanSpeechText(text)
+  if(!cleaned) return []
+  // Split on sentence boundaries (English . ! ?, Hindi danda ।, and newlines) so sentences are never cut midway.
+  const sentences=cleaned
+    .split(/(?<=[.!?।])\s+|\n+/)
+    .map(s=>s.trim())
+    .filter(Boolean)
+  const chunks=[]
+  for(const sentence of sentences){
+    if(sentence.length<=maxLen){
+      chunks.push(sentence)
+      continue
+    }
+    const parts=sentence.split(/(?<=[,;:])\s+/)
+    let buf=''
+    for(const part of parts){
+      if(!part) continue
+      if(part.length>maxLen){
+        if(buf){chunks.push(buf);buf=''}
+        const words=part.split(/\s+/)
+        for(const w of words){
+          if((buf?buf+' ':'').length+w.length>maxLen){
+            if(buf) chunks.push(buf)
+            buf=w
+          } else buf=buf?buf+' '+w:w
+        }
+        continue
+      }
+      if((buf?buf+' ':'').length+part.length>maxLen){
+        if(buf) chunks.push(buf)
+        buf=part
+      } else buf=buf?buf+' '+part:part
+    }
+    if(buf) chunks.push(buf)
+  }
+  return chunks
+}
+
+export function buildSpeechQueue(text,maxLen=180){
+  const rawChunks=splitSpeechChunks(text,maxLen)
+  const queue=[]
+  for(const chunk of rawChunks){
+    const lang=detectSpeechLang(chunk)
+    const prev=queue.at(-1)
+    if(prev && prev.lang===lang && prev.text.length+1+chunk.length<=maxLen){
+      prev.text+=' '+chunk
+    } else {
+      queue.push({text:chunk,lang})
+    }
+  }
+  return queue
+}
