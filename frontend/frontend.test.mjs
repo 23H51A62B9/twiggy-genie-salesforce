@@ -221,4 +221,7 @@ test('1-click demo and issueMcpToken keep tokens isolated',async()=>{
   })
   assert.equal((await session.call('demo',{})).expiresAt,future)
   assert.equal(await session.issueMcpToken({city:'Bengaluru',diet:'veg',allergens:[]}),'d'.repeat(64))
+  // Ensure app.mjs allows invoking demo while signed out (!live)
+  const appSrc=await readFile(new URL('./app.mjs',import.meta.url),'utf8')
+  assert.match(appSrc,/\['signup','login','profile','demo'\]\.includes\(op\)/)
 })

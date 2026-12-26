@@ -89,7 +89,7 @@ for(const b of all('[data-page]')) b.onclick=()=>{
   }
 }
 async function request(op,input,done,onEvent){
-  if((!live && !['signup','login','profile'].includes(op)) || !client.connected || busy) return
+  if((!live && !['signup','login','profile','demo'].includes(op)) || !client.connected || busy) return
   busy=true
   controls()
   message('Working…')
