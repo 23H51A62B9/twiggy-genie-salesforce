@@ -212,4 +212,33 @@ test('fresh agent reads delivered history and tracks through MCP without a model
   const result=await ask('Where is my order?')
   assert.deepEqual(result.executedTools,['view_cart','track_order'])
   assert.equal(result.order.orderId,order.orderId)
+  const hinglish=await ask('Order ka status kya hai?')
+  assert.deepEqual(hinglish.executedTools,['view_cart','track_order'])
+  assert.equal(hinglish.order.orderId,order.orderId)
+})
+
+test('three portions parses cleanly and rejects turn-1 add_to_cart',async()=>{
+  const origin='https://localhost'
+  const handler=createTwiggyHandler(origin,async req=>{
+    switch(req.url.split('/').pop()){
+      case 'profile':return Response.json({city:'Hyderabad',diet:'nonveg',allergens:[]})
+      case 'history':return Response.json({orders:[]})
+      case 'view_cart':return Response.json({version:0,items:[],total:0,defaultBudget:1000})
+      case 'search_restaurants':return Response.json({restaurants:[{id:'R001',name:'Test Kitchen',is_open:true,matchingDishes:[
+        {id:'D0001',restaurant_id:'R001',name:'Chicken Biryani',price:228,allergens:[],veg_type:'nonveg',rating:4.5}
+      ]}]})
+      default:throw Error('unexpected action')
+    }
+  })
+  const plan=async()=>({provider:'groq',model:'test',message:{role:'assistant',tool_calls:[
+    {id:'c1',type:'function',function:{name:'search_restaurants',arguments:'{"query":"chicken biryani"}'}}
+  ]}})
+  plan.kind='agent'
+  plan.schemas=[]
+  const chat=genie(handler,origin,plan,{weather:async()=>null})
+  const result=await chat('Bearer '+'c'.repeat(64),'chicken biryani for three people',()=>{})
+  assert.equal(result.choices.length,1)
+  assert.match(result.text,/₹228 × 3 = ₹684/)
+  assert.match(result.text,/Cross-contact/)
+  assert.deepEqual(result.executedTools,['view_cart','search_restaurants'])
 })

@@ -62,6 +62,13 @@ test('validateAndGroundReply catches contradictions and preserves accurate AI te
     cart,choices,profile:{allergens:[]}
   })
   assert.equal(r8.overridden,false)
+
+  // Guaranteed allergy safety claims are rewritten to menu-listing language
+  const r9=validateAndGroundReply('This dish is safe against your peanut allergy and guaranteed peanut-free.',{
+    userMessage:'What allergens?',cart
+  })
+  assert.doesNotMatch(r9.text,/safe against your peanut allergy|guaranteed peanut-free/i)
+  assert.match(r9.text,/cross-contact/i)
 })
 
 test('Phase 1 repro: Pune budget ₹150 blocks false qty-2 success, suspends preview, rejects ordinary yes',async()=>{

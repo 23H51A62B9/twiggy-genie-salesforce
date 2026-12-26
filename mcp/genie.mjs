@@ -1,6 +1,6 @@
 import {discovery,rank} from './discovery.mjs'
 import {getCityWeather} from './weather.mjs'
-import {cleanAssistantText,formatBudgetChallenge,formatCartSummary,validateAndGroundReply} from './validator.mjs'
+import {cleanAssistantText,formatAllergens,formatBudgetChallenge,formatCartSummary,sanitizeAllergyClaims,validateAndGroundReply} from './validator.mjs'
 import {createCipheriv,createDecipheriv,createHash,randomBytes} from 'node:crypto'
 import {setTimeout as sleep} from 'node:timers/promises'
 import {rpc} from './rpc.mjs'
@@ -270,6 +270,7 @@ function buildSystemPrompt(){
     '- NEVER invent, guess, or fabricate dish IDs, restaurant IDs, prices, ratings, ETAs, veg type, Jain eligibility, spice level, or allergens. Only state facts directly present in STATE or tool results.',
     '- MCP and Salesforce results are ALWAYS authoritative. NEVER claim a cart edit succeeded if add_to_cart returned an error or budget challenge code (BUDGET_APPROVAL_REQUIRED / BUDGET_LIMIT_EXCEEDED). Always cite the exact authoritative cart total and quantity.',
     '- ALWAYS respect the user profile (city, diet, allergens) and any stricter dietary/allergen/spice/price constraints mentioned in chat. Keep allergen categories exact and distinct (peanut, tree nut, dairy, egg, soy, gluten, shellfish). NEVER mix peanut with tree nut or dairy, and NEVER imply an allergy can be overridden.',
+    '- NEVER promise food is guaranteed peanut-free, allergen-free, medically safe, or "safe against your allergy". Only state what allergens are listed or not listed on the menu, and remind users that cross-contact is possible.',
     '- If STATE.profile.allergens is explicitly present (even if [] meaning "none declared"), trust it — NEVER ask the user to repeat their allergens! When the user asks to add a dish from STATE.lastChoices and/or preview the order, IMMEDIATELY call add_to_cart with the exact {restaurantId, dishId, quantity} from STATE.lastChoices and then call preview_order({}). Mention any listed allergens in your reply after calling the tool.',
     '- Allergen aliases: groundnut(s)->peanut, tree nut(s)->tree_nut, milk->dairy, egg(s)->egg, soy/soya/soybean->soy, prawn/shrimp->shellfish.',
     '- If the user asks to exclude an unsupported or vague allergen (like sesame, mustard, fish, lactose, wheat, cashews, almonds, or unspecified "nuts"), DO NOT call add_to_cart or preview_order. Ask ONE short clarifying question.',
@@ -369,9 +370,9 @@ export function genie(handle,origin,plan,options={}){
       }
       const finish=(replyText,extra={})=>{
         // A catalogue lists ingredients but cannot attest to kitchen cross-contact.
-        replyText=replyText.replace(/\b(peanuts?|groundnuts?|tree nuts?|nuts?|eggs?|dairy|gluten|shellfish|soy|allergens?)[\s‐‑–-]+free\b/gi,'without listed $1')
-          .replace(/\ballergens?:\s*none\b(?! listed)/gi,'Allergens: none listed')
-        if(extra.choices?.length && !/cross.contact/i.test(replyText))
+        replyText=sanitizeAllergyClaims(replyText)
+        const mentionsAllergenInfo=/\b(?:allergens?|peanuts?|groundnuts?|tree nuts?|shellfish|gluten|dairy|soy)\b/i.test(replyText)
+        if((extra.choices?.length || mentionsAllergenInfo) && !/cross.contact/i.test(replyText))
           replyText+='\nAllergens are based on menu listings. Cross-contact is possible.'
         const finalCart=extra.cart??cart
         state.lastCartVersion=finalCart?.version
@@ -518,8 +519,9 @@ export function genie(handle,origin,plan,options={}){
       // Unambiguous preview requests use the same guarded MCP operation without model latency.
       if(/^(?:please )?preview(?: my order| my cart)?[.!]?$/i.test(input) && cart.items.length)
         return propose('preview_order',{})
+      const TRACK_OR_HISTORY_RE=/^(?:where is my order|track(?: my order)?|status|track [a-z0-9]{18}|order ka status(?: kya hai)?|mera order kahan hai|status kya hai|my usual|what is my usual|what did i order last time|show my last order|order something like last time)[?!.]?$/i
       // === GENUINE LLM TOOL-CALLING AGENT MODE ===
-      if(plan?.kind==='agent' && !/^(?:where is my order|track(?: my order)?|status|track [a-z0-9]{18}|my usual|what is my usual|what did i order last time|show my last order|order something like last time)[?!.]?$/i.test(input)){
+      if(plan?.kind==='agent' && !TRACK_OR_HISTORY_RE.test(input)){
         const [profile,historyData]=await Promise.all([
           account('profile').catch(()=>null),account('history').catch(()=>({orders:[]}))
         ])
@@ -786,15 +788,16 @@ export function genie(handle,origin,plan,options={}){
                 state.offset=0
                 const found=collectChoicesFromTool(toolName,toolArgs,toolResult,nextQuery,quickDisc?.sort??'rating',latestCart,0)
                 if(found && !found.length){state.choices=[];updatedChoices=[]}
-                if(found?.length && portionSearch && !state.uncertain && !latestCart.items.length && calls.length===1){
+                if(found?.length && portionSearch && !state.uncertain && !latestCart.items.length && !calls.some(c=>['add_to_cart','preview_order'].includes(c?.function?.name))){
                   const cap=Math.min(latestCart.defaultBudget??Infinity,
                     latestCart.spendingLimit==null?Infinity:latestCart.spendingLimit-Number(Boolean(latestCart.exclusive)),
-                    quickDisc.filters?.maxPrice??Infinity)
+                    quickDisc.filters?.maxPrice??Infinity,
+                    toolArgs.filters?.maxPrice??Infinity)
                   const picks=found.filter(d=>d.price*portions<=cap &&
                     !(state.chatExclusions??[]).some(a=>d.allergens.includes(a)))
                   state.choices=picks
                   if(!picks.length)return finish('No matching portions fit these preferences. Would you like another option?',{cart:latestCart})
-                  const lines=picks.map((d,i)=>String(i+1)+'. '+d.name+' at '+d.restaurant.name+' · ₹'+d.price+' × '+portions+' = ₹'+d.price*portions)
+                  const lines=picks.map((d,i)=>String(i+1)+'. '+d.name+' at '+d.restaurant.name+' · ₹'+d.price+' × '+portions+' = ₹'+d.price*portions+' (listed allergens: '+formatAllergens(d.allergens)+')')
                   return finish(lines.join('\n')+'\nWhich option would you like?',{choices:picks,portions,cart:latestCart,model:{provider:llmProvider,model:llmModel}})
                 }
                 if(found?.length){
@@ -842,8 +845,10 @@ export function genie(handle,origin,plan,options={}){
       }
 
       // === DETERMINISTIC FALLBACK MODE (when LLM is disabled or legacy single-step mock planner) ===
-      if(/^(track|status|where is my order)\b/i.test(input)){
-        const orderId=input.match(/\b[a-zA-Z0-9]{18}\b/)?.[0]??state.order??(await account('history')).orders[0]?.orderId
+      if(/^(track|status|where is my order|order ka status|mera order kahan hai|status kya hai)\b/i.test(input)){
+        const explicitId=input.match(/\b[a-zA-Z0-9]{18}\b/)?.[0]
+        const historyOrders=explicitId?[]:((await account('history').catch(()=>({orders:[]}))).orders??[])
+        const orderId=explicitId??historyOrders[0]?.orderId??state.order
         if(!orderId)return finish('You have no recent orders.',{cart})
         const order=await run('track_order',{orderId})
         state.order=orderId

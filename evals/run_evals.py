@@ -241,6 +241,7 @@ def write_reports(out, mode, rows):
         'task_success_rate': round(pass_count / total_cases, 4) if total_cases else 0,
         'official_cases': len(official_rows),
         'official_outcomes': dict(Counter(r['status'] for r in official_rows)),
+        'official_outcome_breakdown': dict(Counter(r.get('outcome_kind', '') for r in official_rows)),
         'supplemental_outcomes': dict(Counter(r['status'] for r in supp_rows)),
         'supplemental_cases': len(supp_rows),
         'official_completed_journeys': sum(r.get('journey') == 'PASS' for r in official_rows),
