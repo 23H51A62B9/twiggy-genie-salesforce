@@ -90,8 +90,9 @@ export function binding(env=config(),send=fetch){
       headers.set('authorization','Bearer '+current.token)
       let response
       try {
+        // WHY: Tighter timeout on idempotent reads keeps latency bounded; mutations get more headroom and never auto-retry.
         response=await send(new Request(request.url,{
-          method:'POST',headers,body,redirect:'error',signal:AbortSignal.timeout(30000)
+          method:'POST',headers,body,redirect:'error',signal:AbortSignal.timeout(retryable?15000:25000)
         }))
       } catch (err) {
         if(retryable && attempt<delays.length){

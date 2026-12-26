@@ -189,9 +189,13 @@ export function planner(env,send=fetch){
   const schemas=llmToolSchemas()
   async function complete(messages,toolDefs=schemas){
     let lastError
+    // WHY: Cap total failover time inside Vercel's 60s function limit so slow free-tier calls never stall the turn.
+    const deadline=Date.now()+36000
     for(const target of targets){
       const prepared=sanitizeMessagesForTarget(messages,target.provider)
       for(let attempt=0;attempt<2;attempt++){
+        const remaining=deadline-Date.now()
+        if(remaining<1200) throw lastError??Error('LLM_TIMEOUT_BUDGET')
         try {
           const body={
             model:target.model,
@@ -202,15 +206,15 @@ export function planner(env,send=fetch){
           const res=await send(target.url,{
             method:'POST',
             redirect:'error',
-            signal:AbortSignal.timeout(25000),
+            signal:AbortSignal.timeout(Math.min(15000,remaining)),
             headers:{authorization:'Bearer '+target.key,'content-type':'application/json'},
             body:JSON.stringify(body)
           })
           if(res.status===429 || RETRYABLE_LLM_STATUS.has(res.status)){
             const retryAfter=Number(res.headers?.get?.('retry-after'))
-            const waitMs=Number.isFinite(retryAfter)&&retryAfter>0?Math.min(retryAfter*1000,3000):(attempt===0?450:0)
+            const waitMs=Number.isFinite(retryAfter)&&retryAfter>0?Math.min(retryAfter*1000,1500):(attempt===0?400:0)
             lastError=Error('LLM_'+target.provider.toUpperCase()+'_'+res.status)
-            if(attempt===0 && res.status===429 && waitMs<=3000){
+            if(attempt===0 && res.status===429 && waitMs<=1500 && deadline-Date.now()>waitMs+2000){
               await sleep(waitMs)
               continue
             }
@@ -232,7 +236,8 @@ export function planner(env,send=fetch){
           return {message:msg,provider:target.provider,model:target.model}
         } catch (err) {
           lastError=err
-          if(attempt===0){
+          if(err?.name==='TimeoutError' || err?.name==='AbortError') break
+          if(attempt===0 && deadline-Date.now()>2500){
             await sleep(250)
             continue
           }
