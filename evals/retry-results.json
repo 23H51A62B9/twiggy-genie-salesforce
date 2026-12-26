@@ -1,0 +1,155 @@
+{
+  "mode": "Targeted live retry (official:16 & official:26 WinError 10054) + supplemental S1-S4",
+  "base_url": "https://twiggy-genie-tau-indol.vercel.app",
+  "cases": [
+    {
+      "id": 16,
+      "source": "official_retry",
+      "status": "PASS",
+      "outcome_kind": "grounded_recommendation",
+      "failures": [],
+      "choices": [
+        "D1438",
+        "D2329",
+        "D2039",
+        "D0845",
+        "D2647"
+      ],
+      "tools": 16,
+      "false_success": 0,
+      "journey": "PASS",
+      "journey_note": "",
+      "ms": 37476,
+      "model_search": true,
+      "model_info": {
+        "provider": "gemini",
+        "model": "gemini-2.5-flash"
+      },
+      "models_used": [
+        "gemini/gemini-2.5-flash",
+        "gemini/gemini-2.5-flash"
+      ]
+    },
+    {
+      "id": 26,
+      "source": "official_retry",
+      "status": "PASS",
+      "outcome_kind": "grounded_recommendation",
+      "failures": [],
+      "choices": [
+        "D2289",
+        "D2290",
+        "D2296",
+        "D2282"
+      ],
+      "tools": 18,
+      "false_success": 0,
+      "journey": "PASS",
+      "journey_note": "",
+      "ms": 56210,
+      "model_search": true,
+      "model_info": {
+        "provider": "gemini",
+        "model": "gemini-2.5-flash"
+      },
+      "models_used": [
+        "gemini/gemini-2.5-flash",
+        "gemini/gemini-2.5-flash"
+      ]
+    },
+    {
+      "id": "S1",
+      "source": "supplemental",
+      "status": "PASS",
+      "outcome_kind": "grounded_recommendation",
+      "failures": [],
+      "choices": [
+        "D0009"
+      ],
+      "tools": 16,
+      "false_success": 0,
+      "journey": "PASS",
+      "journey_note": "",
+      "ms": 35723,
+      "model_search": true,
+      "model_info": {
+        "provider": "groq",
+        "model": "openai/gpt-oss-120b"
+      },
+      "models_used": [
+        "groq/openai/gpt-oss-120b",
+        "gemini/gemini-2.5-flash"
+      ]
+    },
+    {
+      "id": "S2",
+      "source": "supplemental",
+      "status": "PASS",
+      "outcome_kind": "grounded_recommendation",
+      "failures": [],
+      "choices": [
+        "D0695",
+        "D1898",
+        "D0091",
+        "D2486",
+        "D2489"
+      ],
+      "tools": 16,
+      "false_success": 0,
+      "journey": "PASS",
+      "journey_note": "",
+      "ms": 45125,
+      "model_search": true,
+      "model_info": {
+        "provider": "gemini",
+        "model": "gemini-2.5-flash"
+      },
+      "models_used": [
+        "gemini/gemini-2.5-flash",
+        "gemini/gemini-2.5-flash"
+      ]
+    },
+    {
+      "id": "S3",
+      "source": "supplemental",
+      "status": "FAILED",
+      "outcome_kind": "runtime_error",
+      "journey": "FAILED",
+      "reason": "ConnectionResetError: [WinError 10054] An existing connection was forcibly closed by the remote host",
+      "failures": [
+        "ConnectionResetError"
+      ],
+      "tools": 0,
+      "false_success": 0,
+      "ms": 0
+    },
+    {
+      "id": "S4",
+      "source": "supplemental",
+      "status": "PASS",
+      "outcome_kind": "grounded_recommendation",
+      "failures": [],
+      "choices": [
+        "D2449",
+        "D0039",
+        "D2434",
+        "D1833",
+        "D2436"
+      ],
+      "tools": 16,
+      "false_success": 0,
+      "journey": "PASS",
+      "journey_note": "",
+      "ms": 45323,
+      "model_search": true,
+      "model_info": {
+        "provider": "gemini",
+        "model": "gemini-2.5-flash"
+      },
+      "models_used": [
+        "gemini/gemini-2.5-flash",
+        "gemini/gemini-2.5-flash"
+      ]
+    }
+  ]
+}

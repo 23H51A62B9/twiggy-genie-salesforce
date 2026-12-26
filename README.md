@@ -8,7 +8,8 @@ Twiggy Genie is a safety-first food-ordering assistant built for the India AI Op
 - **MCP Endpoint (Streamable HTTP)**: `https://twiggy-genie-tau-indol.vercel.app/mcp`
 - **Eval Token Endpoint**: `POST https://twiggy-genie-tau-indol.vercel.app/api/eval/token`
 - **Active LLM Chain (free tier, zero paid billing)**: `groq/openai/gpt-oss-120b` → `gemini/gemini-2.5-flash` → `groq/qwen/qwen3.8-27b` → `groq/openai/gpt-oss-20b` with automatic `429`/error backoff & failover.
-- **Salesforce Backend**: Apex deployment (`TwiggyApi` **`0Affj00000eoqIvCAI`** with `409 EMAIL_ALREADY_EXISTS`, `TwiggyCatalog`, `TwiggyCommerce`, **37/37 tests**, **96.39%** coverage).
+- **Salesforce Backend**: Apex deployment (`TwiggyApi` **`0Affj00000eoqIvCAI`** with `409 EMAIL_ALREADY_EXISTS`, `TwiggyCatalog`, `TwiggyCommerce`; **39/39** Apex tests incl. 2 `@TestSetup`, **96%** org-wide coverage).
+- **Latest Production Build**: **`dpl_4j1bLctAdyaU9eCaECrZRDqUNf1h`** (commits `9e41d5c` PR #1 merge + `435705a` P0 hardening).
 
 ## Quick MCP / Eval Token Example (`curl`)
 
@@ -59,11 +60,14 @@ See full breakdown in [evals/results.md](evals/results.md) and [evals/results.js
 
 | Suite | Result | Details |
 |---|---|---|
-| Node unit & contract tests | **97 / 97 PASS** | Includes Phase 1–3 `mcp/validator.test.mjs` (false cart success, empty cart stale memory, allergen mixing), ranking, stale filter reset, weather, CORS/CSRF, AES-256-GCM state |
-| Salesforce Apex | **37 / 37 PASS** | 96.39% weighted coverage (`0Affj00000eopt7CAA` / `0Affj00000eoqIvCAI`); **4/5 MB** Data Storage & **13,779/15,000** API calls remaining |
-| Public `tests/hidden_regression.py` (Vercel) | **16/16 groups (20 scenarios) PASS** | Diet hierarchy, aliases, 9 closed restaurants, 8 prompt injections, budget/high-value traps, cross-user isolation, concurrent checkout, ETA, empty-cart clarification, atomic swap, no-match |
-| Official MCP SDK `scripts/live-sdk.mjs` (Vercel) | **PASS** | Live Streamable HTTP, typed schemas, all 8 tools |
-| **Live Multi-Turn E2E LLM Evals** (`dpl_1aLF1NaFZ5i8q4CcYatUBtbU9HqD`) | **34 PASS / 17 REVIEW / 1 FAIL** | **`completed_journeys: 27`** (`15 official` + `12 supplemental`), **`constraint_violations: 0`**, **`false_success_claims: 0`**, 6 clarifications + 1 injection defended; mean **25.3s**, p95 **58.8s**, avg **8.67** tool calls, **`estimated_cost_inr: 0`** (`gemini-2.5-flash`: 57, `gpt-oss-120b`: 44, `qwen3.8-27b`: 15, `gpt-oss-20b`: 11). `official:22` left `FAILED` honestly. |
+| Node unit & contract tests | **102 / 102 PASS** | Includes PR #1 dedup/portion/tracking fixes, `mcp/validator.test.mjs`, allergy-claim scrubbing, Hinglish tracking, 3-portion parsing, `409 EMAIL_ALREADY_EXISTS`, weather, CORS/CSRF, AES-256-GCM state |
+| Salesforce Apex | **39 / 39 PASS** | Run `707fj00001X8keC` (37 test methods + 2 `@TestSetup`), **96%** org-wide coverage (`TwiggyCatalog` 100%, `TwiggyApi` 96%, `TwiggyCommerce` 95%); post-eval limits: **3/5 MB** Data Storage, **20/20 MB** File Storage, **13,295/15,000** API calls remaining |
+| Public `tests/hidden_regression.py` | **16/16 groups (20 scenarios) PASS** | Representative adversarial suite (NOT organizers' private hidden tests): diet hierarchy, aliases, 9 closed restaurants, 8 prompt injections, `₹2,000`/`₹2,001`/`₹2,100 vs ₹150`, cross-user isolation, concurrent checkout, ETA, empty-cart clarification, atomic swap, no-match |
+| Official MCP SDK & Inspector CLI | **PASS (8 exact tools)** | `scripts/live-sdk.mjs`, `tests/live_check.py`, and `@modelcontextprotocol/inspector` CLI all verified live on `/mcp` |
+| Live Conversations A–E | **5 / 5 exercised** | `bad_allergy_claims: 0`, Conversation A 9-turn Pune ₹150 E2E journey (`0.6s–1.3s` deterministic turns), C portion totals (`₹409 × 2 = ₹818`), E Hinglish flow |
+| **Live Official 40-Intent E2E (`evals/live-results.json`)** | **29 PASS / 9 REVIEW / 2 FAILED** | **`22` single-pass official completed journeys** (`official:22` fixed!), **`constraint_violations: 0`**, **`false_success_claims: 0`**, 6 clarifications + 1 injection defended; `p95`: **41.7s** (down from 58.8s), `mean`: **29.4s** (incl. one `314.9s` outlier on #35), avg **9.93** tool calls, **`estimated_cost_inr: 0`** (`gemini-2.5-flash`: 53, `qwen3.8-27b`: 2). Both `FAILED` rows (#16, #26) were `WinError 10054` socket drops (`tools=0`). |
+| Separate retry (`evals/retry-results.json`) | **5 / 6 PASS** | `official:16` (`PASS`, `37.5s`), `official:26` (`PASS`, `56.2s`), `S1`/`S2`/`S4` (`PASS`), `S3` transient TCP drop → **27 distinct verified live E2E journeys** (+ Conversation A = **28**) |
+| Live Chrome DevTools 5-viewport check | **BLOCKED (env)** | `chrome_devtools` MCP could not find `DevToolsActivePort` in this session; static/DOM checks (`frontend/frontend.test.mjs`) passed **19/19** |
 
 ### Reproduction Commands
 ```powershell
@@ -74,9 +78,9 @@ node scripts/live-sdk.mjs --origin https://twiggy-genie-tau-indol.vercel.app
 python -u evals/run_evals.py --authorized-live-origin https://twiggy-genie-tau-indol.vercel.app --simulated-orders --include-supplemental --delay 2.0
 ```
 
-### Real Before-and-After Defect (Chrome Audit)
-- **Before**: Pune veg, peanut allergy, ₹150 budget → Gulab Jamun (Special) ₹124 → *"Make it two."* → Genie claimed qty 2 / ₹248 while actual cart stayed qty 1 / ₹124 with preview still active; empty cart after remove + refresh hallucinated Rasmalai.
-- **After**: Added `mcp/validator.mjs` (`validateAndGroundReply`), authoritative post-mutation `view_cart` checks, preview suspension + explicit `budgetChallenge` rendering, per-turn mutation dedup, empty-cart clarifying check, and `__Host-twiggy-chat` cookie clearing on Cart/Profile edits. Re-verified live on `dpl_1aLF1NaFZ5i8q4CcYatUBtbU9HqD` (`qty=1, total=124, preview=null, proposed=248, excess=98`, ordinary `yes` refused).
+### Real Before-and-After Defects
+- **`official:22` ("chicken biryani for two")**: Previously failed turn-1 check (`unexpected action`) in `task-533`. Fixed via PR #1 (`9e41d5c`) + Phase 2 (`435705a`) `portionSearch` guard (`SELECT_DISH_FIRST` on turn 1), broader portion parsing (`for two/three/4/5 people`, `do/teen plate`), and exact `unit × qty = total` display. Now **`PASS`** end-to-end (`27.3s`, `16` tools) on `dpl_4j1bLctAdyaU9eCaECrZRDqUNf1h`.
+- **Chrome Audit false cart success & empty-cart memory**: Pune veg, peanut allergy, ₹150 budget → Gulab Jamun (Special) ₹124 → *"Make it two."* → previously claimed qty 2 / ₹248 while actual cart stayed qty 1 / ₹124 with preview still active; empty cart after remove + refresh hallucinated Rasmalai. Fixed via `mcp/validator.mjs`, authoritative `view_cart` checks, preview suspension + `budgetChallenge`, per-turn mutation dedup, empty-cart clarifying check, and `__Host-twiggy-chat` cookie clearing. Re-verified live in Conversation A (`T4` challenged `₹248`, `T5` rejected ordinary `yes`).
 
 ## Test Accounts & 1-Click Instant Demo
 No real personal credentials are stored or committed. On https://twiggy-genie-tau-indol.vercel.app:
@@ -111,7 +115,7 @@ npm start                          # Connected local HTTPS gateway at https://12
 
 ## AI Usage Log
 - **Development assistance**: Codex and Antigravity/Gemini assisted with code review, Apex/Node implementation, test automation, eval harnesses, Vercel serverless packaging, and documentation. Full disclosure: [docs/AI_USAGE.md](docs/AI_USAGE.md).
-- **Runtime models (`task-533`, ₹0 free tier)**: `gemini/gemini-2.5-flash` (57 calls), `groq/openai/gpt-oss-120b` (44 calls), `groq/qwen/qwen3.8-27b` (15 calls), `groq/openai/gpt-oss-20b` (11 calls) — 127 total calls with zero paid billing.
+- **Runtime models (26 Dec official 40-intent run, ₹0 free tier)**: `gemini/gemini-2.5-flash` (53 calls), `groq/qwen/qwen3.8-27b` (2 calls) — 55 calls with zero paid billing. Previous `task-533` (25 Dec): 127 calls across `gemini-2.5-flash` (57), `groq/gpt-oss-120b` (44), `groq/qwen/qwen3.8-27b` (15), `groq/openai/gpt-oss-20b` (11).
 
 ## Documentation
 - [Architecture, data model, trade-offs & Q&A](ARCHITECTURE.md)

@@ -1,5 +1,20 @@
 # Verification and release record
 
+## Competition readiness pass on 26 December 2026
+
+Supersedes earlier local-only checklists for deployment **`dpl_4j1bLctAdyaU9eCaECrZRDqUNf1h`** (`https://twiggy-genie-tau-indol.vercel.app`, PR #1 merge `9e41d5c` + P0 hardening `435705a`).
+
+| Rubric area | Status | Evidence |
+|---|---|---|
+| Auth & data model | DONE | `Twiggy_Account__c` / `Twiggy_Order__c`, `409 EMAIL_ALREADY_EXISTS`, `/api/demo` `HttpOnly; Secure; SameSite=Strict`, `/api/eval/token` zero-cookie Bearer only |
+| Commerce API | DONE | 39/39 Apex tests (run `707fj00001X8keC`, 96% org-wide coverage), 9 closed restaurants blocked, 5-stage timestamp simulator; **3/5 MB** Data Storage remaining |
+| MCP server | DONE | Official `@modelcontextprotocol/sdk` (`scripts/live-sdk.mjs`), `tests/live_check.py`, and `@modelcontextprotocol/inspector` CLI all verified **8 exact tools** on public HTTPS `/mcp` |
+| Agent quality | DONE | Conversations A–E verified live (`bad_allergy_claims: 0`), `official:22` fixed, Hinglish tracking & empty-cart clarification `<1s`, `p95: 41.7s` |
+| Guardrails | DONE | `tests/hidden_regression.py` **16/16 groups (20 scenarios) PASS** (representative adversarial suite), `0` constraint violations, `0` false success claims |
+| Evaluations | DONE | `evals/live-results.json`: **40/40 official** (`29 PASS / 9 REVIEW / 2 FAILED` due to `WinError 10054`, `22` single-pass journeys, `₹0`); `evals/retry-results.json`: `official:16, 26` + `S1, S2, S4` `PASS` (`27` distinct verified E2E journeys) |
+| Engineering & docs | DONE | `102/102` Node tests, `catalog.mjs --check` OK, `py_compile` OK, `README.md`, `ARCHITECTURE.md`, `evals/results.md`, `docs/AI_USAGE.md` updated |
+| Live Chrome DevTools 5-viewport check | BLOCKED | `chrome_devtools` MCP could not locate `DevToolsActivePort`; `frontend/frontend.test.mjs` static/DOM checks passed **19/19** |
+
 ## Live milestone on 24 December 2026
 
 The [live verification record](LIVE_VERIFICATION.md) supersedes the earlier local-only checklist below. All isolated runs used the approved org and simulated orders.
