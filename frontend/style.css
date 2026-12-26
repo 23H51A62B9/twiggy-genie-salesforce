@@ -676,4 +676,5 @@ dialog article{border-top:1px solid var(--line-soft);padding:14px 0;clear:both}
 #search input {min-width:0;flex:1 1 12rem}
 .voice-bar{gap:6px;align-items:center}
 #micLang{width:auto;min-height:36px;padding:4px 10px;border-radius:12px;font-size:13px;background:var(--surface);border:1px solid var(--line);color:var(--ink)}
+.mic-lang-badge{font-size:11px;font-weight:700;padding:3px 7px;border-radius:999px;background:#fff0df;color:#813208;border:1px solid #f0d7bf;white-space:nowrap}
 #ttsReplay,#ttsPause,#ttsStop{padding:6px 10px;min-height:36px;font-size:13px;border-radius:12px}

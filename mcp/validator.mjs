@@ -116,6 +116,7 @@ function normalizeName(s) {
 export function sanitizeAllergyClaims(text) {
   // WHY: A menu catalogue lists declared ingredients only and cannot certify allergen-free kitchens or prevent cross-contact.
   return String(text ?? '')
+    .replace(/మీ\s+[a-z_ -]*allergy\s*కి\s*సురక్షితంగా/gi, 'మెనూ జాబితా ప్రకారం ఆ అలర్జీ లేకుండా')
     .replace(/\b(?:guaranteed|100%|completely|totally|medically|definitely)\s+(?:safe|allergen[- ]free|free\s+of\s+(?:[a-z_ -]+\s+)?allergens?)\b[^.\n]*/gi, 'based on menu listings only (cross-contact is possible)')
     .replace(/\bsafe\s+(?:against|for|with)\s+(?:your\s+|the\s+)?(?:[a-z_ -]+\s+)?allerg(?:y|ies|en[s]?)\b/gi, 'without matching listed allergens on the menu (cross-contact is possible)')
     .replace(/\b(peanuts?|groundnuts?|tree nuts?|nuts?|eggs?|dairy|milk|gluten|shellfish|soy|soya|allergens?)[\s‐‑–-]+free\b/gi, 'without listed $1')

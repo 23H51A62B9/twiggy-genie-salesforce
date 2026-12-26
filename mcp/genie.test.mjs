@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {genie,planner,detectLanguagePreference} from './genie.mjs'
+import {genie,planner,detectLanguagePreference,spendingRequest} from './genie.mjs'
+import {discovery} from './discovery.mjs'
 import {createTwiggyHandler} from './streamable.mts'
 test('Genie streams real SDK calls, blocks model checkout and requires two explicit replies',async()=>{
   const origin='https://localhost'
@@ -316,4 +317,26 @@ test('multilingual state persists across turns, preserves cart/budget/preview, a
   const approved=await chat(auth,'approve budget',()=>{},swEn.thread)
   assert.equal(approved.cart.total,248)
   assert.equal(approved.cart.items[0].quantity,2)
+})
+
+test('Romanized Telugu (Tenglish) budget, quantity and deterministic order tracking',async()=>{
+  assert.deepEqual(spendingRequest('Naaku 300 lopu veg food kavali'),{mode:'limit',amount:300,exclusive:true})
+  assert.equal(discovery('Rendu plates biryani').quantity,2)
+  assert.equal(discovery('Naaku biryani kavali').query,'biryani')
+  const origin='https://localhost'
+  const order={orderId:'a'.repeat(18),status:'PREPARING',cart:{items:[{dishId:'D0001',name:'Biryani',quantity:2}],total:456}}
+  const handler=createTwiggyHandler(origin,async req=>{
+    switch(req.url.split('/').pop()){
+      case 'profile':return Response.json({city:'Hyderabad',diet:'nonveg',allergens:[]})
+      case 'view_cart':return Response.json({version:1,items:[],total:0})
+      case 'history':return Response.json({orders:[order]})
+      case 'track_order':return Response.json(order)
+      default:throw Error('unexpected endpoint')
+    }
+  })
+  const plan=async()=>{throw Error('unexpected model call')}
+  plan.kind='agent'
+  const res=await genie(handler,origin,plan)('Bearer '+'a'.repeat(64),'Na order ekkada undi',()=>{})
+  assert.deepEqual(res.executedTools,['view_cart','track_order'])
+  assert.equal(res.order.orderId,order.orderId)
 })

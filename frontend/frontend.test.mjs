@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFile} from 'node:fs/promises'
 import {server,catalog} from './server.mjs'
-import {buildSpeechQueue,countdown,currentStage,detectSpeechLang,pickVoice,resolveMicLang,splitSpeechChunks,stages,stageLabel,toolNames} from './client.mjs'
+import {buildSpeechQueue,countdown,currentStage,detectSpeechLang,micErrorMessage,pickVoice,resolveMicLang,splitSpeechChunks,stages,stageLabel,toolNames} from './client.mjs'
 import {createSession,client,validChoices,put,matches,ready,approve} from './client.mjs'
 
 // Test-only synthetic responses. Never imported by the application.
@@ -277,4 +277,17 @@ test('multilingual voice detection, native voice preference, chunking and mic se
   assert.match(app,/No native .* voice is available on this device/)
   const micHandler=app.slice(app.indexOf('rec.onresult='),app.indexOf('rec.onerror='))
   assert.doesNotMatch(micHandler,/requestSubmit|place_order|approve/)
+  // Telugu mic fixes: badge, interimResults, duplicate guard, rec.lang right before start(), 6 error codes
+  assert.match(html,/id="micLangBadge"/)
+  assert.match(app,/rec\.interimResults=true/)
+  assert.match(app,/if\(starting\) return/)
+  assert.match(app,/rec\.lang=lang\s*try\{\s*rec\.start\(\)/)
+  for(const code of ['no-speech','network','audio-capture','not-allowed','language-not-supported','aborted']){
+    const msg=micErrorMessage(code,'te-IN')
+    assert.ok(msg.length>10,code)
+    if(code==='language-not-supported'){
+      assert.match(msg,/Romanized Telugu/)
+      assert.match(msg,/తెలుగు/)
+    }
+  }
 })

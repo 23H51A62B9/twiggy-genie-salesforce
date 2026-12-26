@@ -28,9 +28,9 @@ export function discovery(input,prior={},limit){
   const query=input.match(/\b(?:paneer biryanis?|chicken biryani|prawn curry|egg fried rice|peanut chikki(?: \(large\))?|fruit custard|dosa|biryani)\b/i)?.[0]?.replace(/biryanis$/i,'biryani')
     ??input.match(/\bfrom (.+?)(?:,|$)/i)?.[1]??input.match(/^(?:find|search(?: for)?) (.+)$/i)?.[1]
   const sort=/cheapest|cheaper/i.test(input)?'price':/fastest/i.test(input)?'etaMinutes':/light/i.test(input)?'spice_level':'rating'
-  const wordQty={one:1,two:2,three:3,four:4,five:5,do:2,teen:3}
+  const wordQty={one:1,two:2,three:3,four:4,five:5,do:2,teen:3,rendu:2,moodu:3,okati:1}
   const forMatch=input.match(/\bfor\s+(two|three|four|five|2|3|4|5)(?:\s+people|\s+persons?)?\b/i)
-  const plateMatch=input.match(/\b(do|teen|two|three|2|3)\s+plates?\b/i)
+  const plateMatch=input.match(/\b(do|teen|rendu|moodu|two|three|2|3)\s+plates?\b/i)
   const parsedQty=forMatch?(wordQty[forMatch[1].toLowerCase()]??Number(forMatch[1])):plateMatch?(wordQty[plateMatch[1].toLowerCase()]??Number(plateMatch[1])):Number(input.match(/^(?:order|get|add)\s+(\d+)\b/i)?.[1]??1)
   const quantity=parsedQty>=1&&parsedQty<=99?parsedQty:1
   return {query:query??(restriction?prior.query:'')??'',filters,sort,quantity:restriction&&prior.quantity?prior.quantity:quantity}

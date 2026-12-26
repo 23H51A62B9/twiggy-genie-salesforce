@@ -368,7 +368,7 @@ function buildSystemPrompt(lang='en'){
     '- If STATE.cart.items is empty and the user gives an ambiguous quantity edit (like "make it two"), ask ONE short clarifying question. NEVER invent a previously selected dish.',
     '- If a search returns no eligible dishes, say so honestly and briefly suggest adjusting a filter without inventing alternatives.',
     '- If the user requests a restaurant name that does not match results (e.g. Spice House 7 vs Dosa Junction 7), clarify the mismatch explicitly.',
-    '- HINGLISH SUPPORT: Understand Hindi-English (Hinglish) requests naturally — e.g. "kuch mild veg dikhao", "pehle wala add karo", "dusra option batao", "do plate kar do", "bina peanut / mungfali mat daalna", "doodh nahi", "mera order kahan hai", "sasta option dikhao". Reply clearly in concise English or matching friendly Hinglish. Keep ALL safety, allergen, budget, and explicit confirmation rules 100% strict in Hinglish too.',
+    '- HINGLISH & ROMANIZED TELUGU (TENGLISH) SUPPORT: Understand Hindi-English (Hinglish) requests naturally — e.g. "kuch mild veg dikhao", "pehle wala add karo", "dusra option batao", "do plate kar do", "bina peanut / mungfali mat daalna", "doodh nahi", "mera order kahan hai", "sasta option dikhao". Also understand Romanized Telugu (Tenglish) requests naturally — e.g. "naaku biryani kavali", "naaku 300 lopu veg food kavali" (300 lopu = strictly under Rs 300), "rendu plates kavali" (2 plates), "rendava option", "palli / verusenaga oddu" (no peanut), "na order ekkada undi" (track order). Keep ALL safety, allergen, budget, and explicit confirmation rules 100% strict in Hinglish and Tenglish too.',
     '- TIME-OF-DAY & WEATHER SUGGESTIONS: Use STATE.mealPeriod and STATE.weather (when present) when the user asks open-ended things like "what should I eat?" or "suggest something nice right now", grounding suggestions strictly in real dishes returned by search_restaurants.',
     '- FORMATTING: Plain clean text ONLY. NEVER use ** markdown asterisks, # headings, markdown tables, or raw snake_case keys like veg_type, jain_friendly, spice_level, or tree_nut. Write readable labels like "Veg", "Jain-friendly", "Spice 0/5", "tree nut", "Dish ★ 4.5 · Place ★ 4.2". Keep replies concise and numbered (1., 2., ...). Do not print internal JSON or raw secrets.'
   ].join('\n')
@@ -403,10 +403,18 @@ function isTopicSwitch(prevSearch,nextQuery,nextFilters){
 // Interpret spending constraints before the optional model. Only the user can set them.
 export function spendingRequest(text){
   const match=/\b(strictly\s+under|under|below|less than|up to|at most|within|no more than|(?:budget|limit)(?:\s+(?:of|is|to))?)\s*[:=]?\s*(?:₹|rs\.?|inr)?\s*([0-9]+(?:,[0-9]{3})*)(?![\w]|[.,]\d)/i.exec(text)
-  if(!match || /^\s*(?:min(?:ute)?s?|hours?|km|miles?|stars?)\b/i.test(text.slice(match.index+match[0].length)))return
-  const amount=Number(match[2].replaceAll(',',''))
-  if(!Number.isSafeInteger(amount)||amount>2147483647)throw Error('Invalid amount')
-  return {mode:'limit',amount,exclusive:/under|below|less than/i.test(match[1])}
+  if(match && !/^\s*(?:min(?:ute)?s?|hours?|km|miles?|stars?)\b/i.test(text.slice(match.index+match[0].length))){
+    const amount=Number(match[2].replaceAll(',',''))
+    if(!Number.isSafeInteger(amount)||amount>2147483647)throw Error('Invalid amount')
+    return {mode:'limit',amount,exclusive:/under|below|less than/i.test(match[1])}
+  }
+  // Romanized Telugu: "300 lopu" means strictly under Rs 300.
+  const teMatch=/(?:₹|rs\.?|inr)?\s*([0-9]+(?:,[0-9]{3})*)\s+lopu\b/i.exec(text)
+  if(teMatch){
+    const amount=Number(teMatch[1].replaceAll(',',''))
+    if(!Number.isSafeInteger(amount)||amount>2147483647)throw Error('Invalid amount')
+    return {mode:'limit',amount,exclusive:true}
+  }
 }
 const budgetNote=cart=>{
   if(!cart.items.length)return ''
@@ -624,7 +632,7 @@ export function genie(handle,origin,plan,options={}){
       // Unambiguous preview requests use the same guarded MCP operation without model latency.
       if(/^(?:please )?preview(?: my order| my cart)?[.!]?$/i.test(input) && cart.items.length)
         return propose('preview_order',{})
-      const TRACK_OR_HISTORY_RE=/^(?:where is my order|track(?: my order)?|status|track [a-z0-9]{18}|order ka status(?: kya hai)?|mera order kahan hai|status kya hai|my usual|what is my usual|what did i order last time|show my last order|order something like last time)[?!.]?$/i
+      const TRACK_OR_HISTORY_RE=/^(?:where is my order|track(?: my order)?|status|track [a-z0-9]{18}|order ka status(?: kya hai)?|mera order kahan hai|status kya hai|naa? order ekkada undi|order ekkada undi|my usual|what is my usual|what did i order last time|show my last order|order something like last time)[?!.]?$/i
       // === GENUINE LLM TOOL-CALLING AGENT MODE ===
       if(plan?.kind==='agent' && !TRACK_OR_HISTORY_RE.test(input)){
         const [profile,historyData]=await Promise.all([
@@ -951,7 +959,7 @@ export function genie(handle,origin,plan,options={}){
       }
 
       // === DETERMINISTIC FALLBACK MODE (when LLM is disabled or legacy single-step mock planner) ===
-      if(/^(track|status|where is my order|order ka status|mera order kahan hai|status kya hai)\b/i.test(input)){
+      if(/^(track|status|where is my order|order ka status|mera order kahan hai|status kya hai|naa? order ekkada undi|order ekkada undi)\b/i.test(input)){
         const explicitId=input.match(/\b[a-zA-Z0-9]{18}\b/)?.[0]
         const historyOrders=explicitId?[]:((await account('history').catch(()=>({orders:[]}))).orders??[])
         const orderId=explicitId??historyOrders[0]?.orderId??state.order

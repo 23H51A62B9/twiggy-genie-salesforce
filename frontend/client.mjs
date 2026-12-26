@@ -170,6 +170,29 @@ export function resolveMicLang(choice,navLang='',draftText=''){
   return 'en-IN'
 }
 
+export function micErrorMessage(errorCode,lang='en-IN'){
+  const label=VOICE_LABELS[lang]??lang
+  const teHint=lang==='te-IN'?' You can type Telugu (తెలుగు) or Romanized Telugu (e.g., "Naaku 300 lopu veg food kavali").':''
+  switch(String(errorCode??'')){
+    case 'no-speech':
+      return 'No speech detected in '+label+'. Speak clearly near the microphone and try again.'+teHint
+    case 'network':
+      return 'Speech recognition network error for '+label+'. Check your internet connection and try again.'+teHint
+    case 'audio-capture':
+      return 'No microphone detected or audio capture failed. Check your device microphone settings.'+teHint
+    case 'not-allowed':
+    case 'service-not-allowed':
+      return 'Microphone permission denied. Allow microphone access in Chrome site settings to use voice input.'+teHint
+    case 'language-not-supported':
+      return 'This browser does not support speech recognition for '+label+'. Type your message instead'+
+        (lang==='te-IN'?' — Telugu (తెలుగు) or Romanized Telugu (e.g., "Naaku biryani kavali") both work.':'.')
+    case 'aborted':
+      return 'Voice listening stopped.'
+    default:
+      return 'Voice input failed ('+(errorCode||'unknown')+') for '+label+'.'+teHint
+  }
+}
+
 export function pickVoice(voices,lang){
   if(!Array.isArray(voices)||!voices.length) return null
   const want=String(lang??'en-IN').toLowerCase().replace('_','-')

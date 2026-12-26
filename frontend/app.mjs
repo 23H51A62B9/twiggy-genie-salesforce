@@ -1,4 +1,4 @@
-import {VOICE_LABELS,budgetMessage,buildSpeechQueue,countdown,currentStage,detectSpeechLang,pickVoice,resolveMicLang,stages,stageLabel,toolNames,client as offline,createSession, matches, put, ready, approve, validChoices} from './client.mjs'
+import {VOICE_LABELS,budgetMessage,buildSpeechQueue,countdown,currentStage,detectSpeechLang,micErrorMessage,pickVoice,resolveMicLang,stages,stageLabel,toolNames,client as offline,createSession, matches, put, ready, approve, validChoices} from './client.mjs'
 const client=globalThis.document?.documentElement?.dataset.connected==='true'?createSession():offline
 const $=selector=>document.querySelector(selector)
 const all=selector=>document.querySelectorAll(selector)
@@ -833,37 +833,92 @@ if(client.connected){
   if(SpeechRec){
     const mic=$('#mic')
     const micLang=$('#micLang')
+    const badge=$('#micLangBadge')
     mic.hidden=false
     if(micLang) micLang.hidden=false
-    let activeRec=null
+    const showActiveMicLang=()=>{
+      const choice=micLang?.value??'auto'
+      const resolved=resolveMicLang(choice,globalThis.navigator?.language,$('textarea').value)
+      if(badge){
+        badge.hidden=false
+        put(badge,choice==='auto'?'Auto · '+resolved:resolved)
+      }
+      return resolved
+    }
+    showActiveMicLang()
+    if(micLang) micLang.onchange=showActiveMicLang
+    let activeRec=null, starting=false
     mic.onclick=()=>{
-      if(activeRec){activeRec.stop();return}
+      if(activeRec){
+        try{activeRec.stop()}catch{}
+        return
+      }
+      if(starting) return
+      starting=true
+      // Explicit choice (en/te/hi) ALWAYS wins; Auto never overrides an explicit selection.
+      const choice=micLang?.value??'auto'
+      const lang=resolveMicLang(choice,globalThis.navigator?.language,$('textarea').value)
+      if(badge){
+        badge.hidden=false
+        put(badge,choice==='auto'?'Auto · '+lang:lang)
+      }
       const rec=new SpeechRec()
       activeRec=rec
-      const selected=micLang?.value??'auto'
-      const lang=resolveMicLang(selected,globalThis.navigator?.language,$('textarea').value)
-      rec.lang=lang
-      rec.interimResults=false
+      rec.continuous=false
+      rec.interimResults=true
       rec.maxAlternatives=1
-      mic.setAttribute('aria-pressed','true')
-      put(mic,'⏹ Stop')
-      message('Listening in '+(VOICE_LABELS[lang]??lang)+'… (fills message only, never auto-places orders).')
-      rec.onresult=e=>{
-        const transcript=e.results?.[0]?.[0]?.transcript?.trim()
-        if(transcript){
-          $('textarea').value=transcript
-          $('textarea').focus()
-          const detected=detectSpeechLang(transcript)
-          message('Voice captured ('+(VOICE_LABELS[detected]??lang)+'). Review your message and click Send.')
-        }
-      }
-      rec.onerror=()=>message('Voice input unavailable for '+(VOICE_LABELS[lang]??lang)+'. Check microphone permission or browser language support.')
-      rec.onend=()=>{
+      let finalText='', hadError=false
+      const resetMic=()=>{
         activeRec=null
+        starting=false
         mic.setAttribute('aria-pressed','false')
         put(mic,'🎙 Speak')
       }
-      rec.start()
+      rec.onstart=()=>{
+        starting=false
+        mic.setAttribute('aria-pressed','true')
+        put(mic,'⏹ Stop')
+        message('Listening in '+(VOICE_LABELS[lang]??lang)+'… speak now (fills message only, never auto-places orders).')
+      }
+      rec.onresult=e=>{
+        let interim=''
+        for(let i=e.resultIndex??0;i<(e.results?.length??0);i++){
+          const item=e.results[i]
+          const part=item?.[0]?.transcript??''
+          if(item?.isFinal) finalText+=part
+          else interim+=part
+        }
+        const liveInterim=interim.trim()
+        if(liveInterim){
+          message('Listening ('+lang+'): "'+liveInterim+'"')
+        }
+        const cleanedFinal=finalText.trim()
+        if(cleanedFinal){
+          $('textarea').value=cleanedFinal
+          $('textarea').focus()
+          const detected=detectSpeechLang(cleanedFinal)
+          message('Voice captured ('+(VOICE_LABELS[detected]??lang)+'): review your message and click Send.')
+        }
+      }
+      rec.onerror=e=>{
+        hadError=true
+        message(micErrorMessage(e?.error,lang))
+      }
+      rec.onend=()=>{
+        const gotText=Boolean(finalText.trim())
+        resetMic()
+        if(!gotText && !hadError && lang==='te-IN'){
+          message('No Telugu transcript captured. If Chrome did not recognize Telugu, you can type Telugu (తెలుగు) or Romanized Telugu (e.g., "Naaku 300 lopu veg food kavali").')
+        }
+      }
+      // Explicitly assign recognition.lang immediately before recognition.start().
+      rec.lang=lang
+      try{
+        rec.start()
+      }catch(err){
+        resetMic()
+        message(micErrorMessage(err?.name==='InvalidStateError'?'aborted':err?.name,lang))
+      }
     }
   }
   if(globalThis.speechSynthesis){
